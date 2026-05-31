@@ -4,7 +4,6 @@ from src.ui_state import get_current_dataset
 from src.lectura import load_dataframe
 from src.busquedas import buscar_en_dataframe
 from src.dataset_config import get_dataset_config
-from app import ficha
 
 st.set_page_config(
     page_title="Búsqueda",
@@ -113,15 +112,21 @@ st.markdown(f"**{len(df):,} registros encontrados**")
 
 # --- Ejercicio 2.D ---
 nombre_archivo = f"{dataset_name}_busqueda_{date.today().strftime('%Y-%m-%d')}.csv"
-st.download_button(
+
+btn1, btn2, vacio = st.columns([1, 1, 4], gap = "small")
+
+with btn1 :
+    st.download_button(
     label="Exportar resultados (CSV)",
     data=df[display_cols].to_csv(index=False).encode("utf-8"),
     file_name=nombre_archivo,
     mime="text/csv",
+    use_container_width=True
 )
 
-if st.button("Ver ficha"):
-    st.switch_page(ficha)
+with btn2 :
+    if st.button("Ver ficha", use_container_width=True):
+        st.switch_page("pages/07_Ficha_de_datos.py", query_params=df)
 
 PAGE_SIZE = 50
 page_key  = f"busqueda_pagina_{dataset_name}"

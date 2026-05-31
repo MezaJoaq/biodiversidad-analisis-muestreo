@@ -50,7 +50,7 @@ TRADUCTOR_DATASETS = {
         ],
     },
     'xenocanto': {
-        'delimitador': '\t',
+        'delimitador': ',',
         'latitud': 'latitudeDecimal',
         'longitud': 'longitudeDecimal',
         'fecha': ['eventDate'],

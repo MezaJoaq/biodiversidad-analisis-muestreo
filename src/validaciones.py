@@ -2,7 +2,7 @@ from pathlib import Path
 from datetime import datetime
 import csv
 import pycountry
-from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config
+from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config,get_dataset_filepath
 from src.lectura import count_records
 
 LATITUD_NORTE = 13
@@ -14,10 +14,11 @@ LONGITUD_OESTE = -92
 def evaluar_error(valor, parametro_neg, parametro_pos):
     """
     Retorna True si el valor es inválido para el rango dado.
-    Campos vacíos no se consideran error.
     """
+
+    #Ahora los campos vacios se consideran error, consultar a la hora de sanitizar
     if valor == '' or valor is None:
-        return False
+        return True
     
     try:
         coord = float(valor)
@@ -45,7 +46,7 @@ def errores_taxonomicos(dataset,path):
     return cant_errores
 
 # 3.A
-def validar_coordenadas(dataset, path,lat = False, lon = False):
+def validar_coordenadas(dataset, path ,lat = False, lon = False):
     """
     Ejercicio 3.A
     Detecta registros con coordenadas geográficas inválidas.
@@ -65,6 +66,8 @@ def validar_coordenadas(dataset, path,lat = False, lon = False):
         ValueError: Si el dataset no está en TRADUCTOR_DATASETS
         ValueError: Si el delimitador no es un string de un carácter
     """
+    if path is None:
+        path = get_dataset_filepath(dataset)
 
     colum_dataset = get_dataset_config(dataset)
     
