@@ -417,11 +417,11 @@ if __name__ == "__main__":
     """
     resultado_latitud = validar_latitud(dato,file_route)
     if resultado_latitud['resultado_cotas']['existe_error']:
-        print("Funco latitud cotas")
+        print("Funciono latitud cotas")
     if resultado_latitud['resultado_coordenadas']['existe_error']:
-        print("Funco latitud coordenadas")
+        print("Funciono latitud coordenadas")
     resultado_longitud = validar_longitud(dato,file_route)
     if resultado_longitud['resultado_cotas']['existe_error']:
-        print("Funco longitud cotas")
+        print("Funcionoo longitud cotas")
     if resultado_longitud['resultado_coordenadas']['existe_error']:
-        print("Funco longitud coordenadas")
+        print("Funcionoo longitud coordenadas")

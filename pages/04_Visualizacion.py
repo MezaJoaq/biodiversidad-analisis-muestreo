@@ -14,7 +14,7 @@ st.set_page_config(
 )
 
 # 1. Obtener el dataset seleccionado en el sidebar
-dataset_name = get_current_dataset()
+dataset_name = get_current_dataset("visualizacion")
 
 st.title("📊 Análisis Visual de Biodiversidad")
 st.caption(f"Explorando el dataset: **{dataset_name.upper()}**")

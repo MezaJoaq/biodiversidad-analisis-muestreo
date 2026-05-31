@@ -10,7 +10,7 @@ st.set_page_config(
     layout="wide",
 )
 
-get_current_dataset()
+get_current_dataset(page_key="estado")
 
 st.title("🛰️ Estado del sistema")
 st.caption(f"Lectura del archivo `{LOG_FILE.relative_to(LOG_FILE.parents[1])}`")

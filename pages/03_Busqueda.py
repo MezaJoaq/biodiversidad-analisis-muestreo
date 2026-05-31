@@ -4,6 +4,7 @@ from src.ui_state import get_current_dataset
 from src.lectura import load_dataframe
 from src.busquedas import buscar_en_dataframe
 from src.dataset_config import get_dataset_config
+from app import ficha
 
 st.set_page_config(
     page_title="Búsqueda",
@@ -11,7 +12,7 @@ st.set_page_config(
     layout="wide",
 )
 
-dataset_name = get_current_dataset()
+dataset_name = get_current_dataset(page_key="busqueda")
 
 try:
     df_full = load_dataframe(dataset_name)
@@ -118,6 +119,9 @@ st.download_button(
     file_name=nombre_archivo,
     mime="text/csv",
 )
+
+if st.button("Ver ficha"):
+    st.switch_page(ficha)
 
 PAGE_SIZE = 50
 page_key  = f"busqueda_pagina_{dataset_name}"

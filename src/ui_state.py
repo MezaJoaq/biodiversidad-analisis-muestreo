@@ -12,7 +12,7 @@ def handle_selection_change():
     """
     st.session_state[SELECTION_TIME_KEY] = current_date()
 
-def get_current_dataset():
+def get_current_dataset(page_key="default"):
     """
     Renderiza el selector de datasets en el sidebar y persiste la elección
     en el st.session_state, para que se comparta en las distintas páginas
@@ -35,7 +35,7 @@ def get_current_dataset():
         "Seleccioná un dataset",
         options=datasets,
         index=datasets.index(current_dataset),
-        key="sidebar_dataset_selector",
+        key=f"sidebar_dataset_selector_{page_key}",
         on_change=handle_selection_change
     )
 
