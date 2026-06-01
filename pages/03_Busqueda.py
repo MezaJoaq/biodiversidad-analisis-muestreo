@@ -126,7 +126,8 @@ with btn1 :
 
 with btn2 :
     if st.button("Ver ficha", use_container_width=True):
-        st.switch_page("pages/07_Ficha_de_datos.py", query_params=df)
+        st.session_state["df_datos"] = df[display_cols]
+        st.switch_page("pages/07_Ficha_de_datos.py")
 
 PAGE_SIZE = 50
 page_key  = f"busqueda_pagina_{dataset_name}"
