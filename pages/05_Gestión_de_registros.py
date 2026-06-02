@@ -207,8 +207,9 @@ for key, val in config.items():
 if "validation_errors" not in st.session_state:
     st.session_state["validation_errors"] = {}
 
-for col in essential_columns:
-    st.session_state[f"input_{col}"] = st.session_state.get(f"input_{col}", "")
+if "form_version" not in st.session_state:
+    st.session_state["form_version"] = 0
+version = st.session_state["form_version"]
 
 # Acá usamos la función anterior, para clasificar los campos en categorías
 cat_fields = {'Ubicación': [], 'Temporal': [], 'Taxonomía': [], 'Otros': []}
@@ -241,8 +242,8 @@ with st.form(key="insert_record_form"):
                             
                             val = st.text_input(
                                 label=label,
-                                value=st.session_state[f"input_{field}"],
-                                key=f"input_{field}",
+                                value=st.session_state.get(f"input_{field}_{version}", ""),
+                                key=f"input_{field}_{version}",
                                 help=help_text
                             )
                             form_inputs[field] = val
@@ -308,9 +309,8 @@ if btn_ins:
             # 7. Limpia la caché de Streamlit para actualizar las métricas del dataset
             st.cache_data.clear()
             
-            # 8. Limpia los campos del formulario
-            for col in essential_columns:
-                st.session_state[f"input_{col}"] = ""
+            # 8. Limpia los campos del formulario incrementando la versión de claves
+            st.session_state["form_version"] += 1
                 
             st.success(f"Registro insertado con éxito. ID asignado: {formatted_record.get(config['id'])}")
             
@@ -322,7 +322,6 @@ if btn_ins:
             st.error(f"Error al guardar el registro en el dataset: {e}")
 
 if btn_clear:
-    for col in essential_columns:
-        st.session_state[f"input_{col}"] = ""
+    st.session_state["form_version"] += 1
     st.session_state["validation_errors"] = {}
     st.rerun()
