@@ -326,12 +326,12 @@ def buscar_en_dataframe(df, dataset=None, texto_libre=None,
         clave, desde, hasta = rango_fecha
         col = _resolver_columna(clave, resultado, config)
         if col is not None and (desde is not None or hasta is not None):
-            fechas = pd.to_datetime(resultado[col], errors='coerce')
+            fechas = pd.to_datetime(resultado[col], errors='coerce', utc= True, format= 'mixed')
             mascara = fechas.notna()
             if desde is not None:
-                mascara &= (fechas >= pd.Timestamp(desde))
+                mascara &= (fechas >= pd.Timestamp(desde).tz_localize('UTC'))
             if hasta is not None:
-                mascara &= (fechas <= pd.Timestamp(hasta))
+                mascara &= (fechas <= pd.Timestamp(hasta).tz_localize('UTC'))
             resultado = resultado[mascara]
 
     return resultado

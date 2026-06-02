@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import folium
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import pydeck as pdk
@@ -9,8 +8,7 @@ from src.ui_state import get_current_dataset
 from src.dataset_config import get_dataset_config
 from src.lectura import load_dataframe
 from src.validaciones import validar_coordenadas
-from streamlit_folium import st_folium
-from folium.plugins import MarkerCluster, FastMarkerCluster
+
 
 st.set_page_config(
     page_title = "Ficha geografica",
@@ -30,6 +28,27 @@ CRITERIO = ["-----",config.get("pais"),config.get("observador"),config.get("prov
 INFO_TABLA = config.get("taxonomica") + config.get("fecha")
 INFO_TABLA.append(config.get("pais"))
 
+def extraer_multimedia(nombre, path,id_media):
+    
+    df_multimedia = load_dataframe(nombre,path)
+    if nombre == 'inaturalist':
+        mascara_media = (df_multimedia[config.get("id")].astype(str) == str(id_media))
+    else:
+        mascara_media = (df_multimedia[config.get('id_url')].astype(str) == id_media)
+    df_multimedia_filtrado = df_multimedia[mascara_media]
+    if not df_multimedia_filtrado.empty:
+       for indice, fila in df_multimedia_filtrado.iterrows():
+            for columna, valor in fila.items():
+                valor = str(valor).strip()
+                if nombre == "xenocanto":
+                    if ".mp3" in valor:
+                        return valor
+                if nombre == "inaturalist":
+                    if ".jpeg" in valor or ".jpg" in valor:
+                        return valor
+                
+
+    return None
 
 def crear_mapa(df):
     #Cambie a pydeck porque folium es una cagada
@@ -132,12 +151,12 @@ evento_punto = st.pydeck_chart(
                         selection_mode="single-object"
                         )
 
-
+st.write(config.get('multimedia'))
 if evento_punto is not None and "selection" in evento_punto:
     punto = evento_punto.selection
     objeto_punto = punto["objects"]
-
     datos_punto = None
+
     for nombre_capa, lista_puntos in objeto_punto.items():
         if len(lista_puntos) > 0:
             datos_punto = lista_puntos[0]
@@ -157,15 +176,21 @@ if evento_punto is not None and "selection" in evento_punto:
                 with col_prop:
                         st.markdown(f"**{nombre}**")
                 with col_valor:
-                    texto_valor = valor if valor and str(valor).lower != 'none' else '-'
+                    texto_valor = valor if valor and str(valor).lower() != 'none' else '-'
                     st.markdown(f"{texto_valor}")
+            
+            if dataset_name == "xenocanto":
+                url_audio = extraer_multimedia(dataset_name,config.get('multimedia'),id_selec)
+                st.audio(url_audio, format="audio/mp3")
+    
+            if dataset_name == "inaturalist":
+                url_imagen = extraer_multimedia(dataset_name,config.get('multimedia'),id_selec)
+                st.image(url_imagen,width=300)
     else:
         st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
     
 else:
     st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
-
-
 
 if st.button("Cambiar filtros del mapa"):
         st.switch_page("pages/03_Busqueda.py")
