@@ -64,12 +64,17 @@ with c2:
     obs_deshabilitado = not (col_obs and col_obs in df_full.columns)
     txt_obs = st.text_input("Observador (substring)", disabled=obs_deshabilitado)
 
-    rango_disp = bool(col_fecha and col_fecha in df_full.columns)
-    if rango_disp:
-        fecha_desde = st.date_input("Fecha desde", value=date(2000, 1, 1), key="fecha_desde")
-        fecha_hasta = st.date_input("Fecha hasta", value=date.today(),      key="fecha_hasta")
+    fecha_disponible = bool(col_fecha and col_fecha in df_full.columns)
+    if fecha_disponible:
+        filtrar_fecha = st.checkbox("Filtrar por rango de fechas")
+        fecha_desde = st.date_input("Fecha desde", value=date(2000, 1, 1),
+                                    key="fecha_desde", disabled=not filtrar_fecha)
+        fecha_hasta = st.date_input("Fecha hasta", value=date.today(),
+                                    key="fecha_hasta", disabled=not filtrar_fecha)
+        rango_disp = filtrar_fecha
     else:
         st.info("Este dataset no tiene columna de fecha disponible.")
+        rango_disp = False
         fecha_desde = fecha_hasta = None
 
 # --- Aplicar todos los filtros vía buscar_en_dataframe ---
