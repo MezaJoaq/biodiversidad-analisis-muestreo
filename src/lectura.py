@@ -1,9 +1,11 @@
 import csv
 from pathlib import Path
 import pandas as pd
+import streamlit as st
 from src.dataset_config import get_dataset_filepath, get_dataset_config
 
 
+@st.cache_data
 def load_dataframe(dataset_name, filepath=None, encoding='utf-8'):
     """
     Ejercicio 1.A (Parte II)
@@ -22,6 +24,7 @@ def load_dataframe(dataset_name, filepath=None, encoding='utf-8'):
     dataset_encoding = config.get('encoding', encoding)
 
     return pd.read_csv(filepath, sep=delimiter, encoding=dataset_encoding)
+
 
 def print_first_rows(filepath, n=10, encoding='utf-8', delimiter='\t'):
     """
