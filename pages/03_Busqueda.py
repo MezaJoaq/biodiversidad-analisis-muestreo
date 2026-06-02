@@ -11,7 +11,7 @@ st.set_page_config(
     layout="wide",
 )
 
-dataset_name = get_current_dataset()
+dataset_name = get_current_dataset(page_key="busqueda")
 
 try:
     df_full = load_dataframe(dataset_name)
@@ -110,6 +110,22 @@ display_cols = [c for c in _CANDIDATE_DISPLAY if c and c in df.columns]
 
 st.markdown(f"**{len(df):,} registros encontrados**")
 
+# --- Ejercicio 2.D ---
+nombre_archivo = f"{dataset_name}_busqueda_{date.today().strftime('%Y-%m-%d')}.csv"
+
+btn1, btn2, vacio = st.columns([1, 1, 4], gap="small")
+with btn1:
+    st.download_button(
+        label="Exportar todo (CSV)",
+        data=df[display_cols].to_csv(index=False).encode("utf-8"),
+        file_name=nombre_archivo,
+        mime="text/csv",
+        use_container_width=True,
+    )
+with btn2:
+    if st.button("Ver ficha", use_container_width=True):
+        st.switch_page("pages/07_Ficha_de_datos.py")
+
 PAGE_SIZE = 50
 page_key  = f"busqueda_pagina_{dataset_name}"
 total_key = f"busqueda_total_{dataset_name}"
@@ -145,10 +161,8 @@ st.dataframe(
     hide_index=True,
 )
 
-# --- Ejercicio 2.D ---
-nombre_archivo = f"{dataset_name}_busqueda_{date.today().strftime('%Y-%m-%d')}.csv"
 st.download_button(
-    label="Exportar resultados (CSV)",
+    label="Exportar página actual (CSV)",
     data=df[display_cols].iloc[inicio:fin].to_csv(index=False).encode("utf-8"),
     file_name=nombre_archivo,
     mime="text/csv",
