@@ -28,6 +28,7 @@ LON = config.get("longitud")
 CRITERIO = ["-----",config.get("pais"),config.get("observador"),config.get("provincia"),
             "scientificName", "kingdom", "family"]
 INFO_TABLA = config.get("taxonomica") + config.get("fecha")
+INFO_TABLA.append(config.get("pais"))
 
 
 def crear_mapa(df):
@@ -44,8 +45,8 @@ def crear_mapa(df):
                         id = "capa_puntos",
                         get_position=f"[{LON},{LAT}]",
                         get_fill_color = "COLOR",
-                        get_radius = 10000,
-                        radius_min_pixels=5,
+                        get_radius = 5000,
+                        radius_min_pixels=3.5,
                         auto_highlight=True,
                         pickable = True,
                         stroked = True,
@@ -92,7 +93,7 @@ if df_datos is None or df_datos.empty:
     st.stop()
 else:
     df_completo = df_datos.merge(
-        df_full[[id,LAT,LON]],
+        df_full[[id,LAT,LON,'kingdom']],
         on = id,
         how = 'left'
         )
@@ -109,12 +110,16 @@ seleccion = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO))
 #Guardo los colores en la cache
 @st.cache_data
 def calcular_color(dato):
-    color = pdk.data_utils.assign_random_colors(dato)
-    return color
+    color = tuple(sorted(dato))
+    return pdk.data_utils.assign_random_colors(color)
 
 if seleccion != "-----":
-    color = calcular_color(df_full[seleccion])
-    df_coor['COLOR'] = df_full.apply(lambda row: color.get(row[seleccion]), axis = 1)
+    columna_limpia = df_filtrado[seleccion].astype(str).str.strip().str.upper()
+
+    color = calcular_color(columna_limpia)
+    df_filtrado['COLOR'] = columna_limpia.map(color)
+
+    df_coor = df_filtrado[[id,LAT, LON, 'COLOR']].copy()
  
 else:
     df_coor['COLOR'] = [[51, 136, 255, 160]] * len(df_coor)
@@ -127,7 +132,6 @@ evento_punto = st.pydeck_chart(
                         selection_mode="single-object"
                         )
 
-st.write(evento_punto.selection)
 
 if evento_punto is not None and "selection" in evento_punto:
     punto = evento_punto.selection
@@ -140,15 +144,28 @@ if evento_punto is not None and "selection" in evento_punto:
             break
     if datos_punto is not None:
         id_selec = datos_punto["id"]
-        st.markdown("### 📋 Información del punto seleccionado")
         df_seleccionado = df_full.query("id == @id_selec")
-        columnas = df_seleccionado.columns
-        st.write("Lo que intentas buscar (INFO_TABLA):", INFO_TABLA)
-        st.dataframe(df_seleccionado[INFO_TABLA],use_container_width=True, hide_index=True)
+        datos = df_seleccionado[INFO_TABLA].iloc[0]
+
+        with st.container(border=True):
+            st.subheader("🌿 Informacion taxonomica de la especie")
+            st.divider()
+
+            for columna, valor in datos.items():
+                nombre = str(columna).replace('_', ' ').title()
+                col_prop, col_valor = st.columns([1, 2])
+                with col_prop:
+                        st.markdown(f"**{nombre}**")
+                with col_valor:
+                    texto_valor = valor if valor and str(valor).lower != 'none' else '-'
+                    st.markdown(f"{texto_valor}")
     else:
-        st.info("👆 Haz clic exactamente sobre un punto del mapa para desplegar su información.")
+        st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
+    
 else:
-    st.info("👆 Haz clic exactamente sobre un punto del mapa para desplegar su información.")
+    st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
+
+
 
 if st.button("Cambiar filtros del mapa"):
         st.switch_page("pages/03_Busqueda.py")
