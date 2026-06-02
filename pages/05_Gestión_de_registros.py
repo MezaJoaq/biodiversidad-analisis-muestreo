@@ -201,7 +201,7 @@ for key, val in config.items():
         continue
     if isinstance(val, list):
         essential_columns.extend(val)
-    elif val != '':
+    elif val:
         essential_columns.append(val)
 
 if "validation_errors" not in st.session_state:
