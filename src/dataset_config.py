@@ -63,7 +63,7 @@ TRADUCTOR_DATASETS = {
         'taxonomica': [
             'scientificName', 'specificEpithet', 'infraspecificEpithet',
             'taxonRank', 'kingdom', 'higherClassification',
-            'class', 'order', 'family', 'genus', 'nomenclaturalCode',
+            'family', 'genus', 'nomenclaturalCode',
             'vernacularName', 'identificationRemarks',
         ],
     },

@@ -25,31 +25,9 @@ config = get_dataset_config(dataset_name)
 id = config.get("id")
 LAT = config.get("latitud")
 LON = config.get("longitud")
-CRITERIO = ["-----",config.get("pais"),config.get("observador"),config.get("provincia"),config.get("id"),
+CRITERIO = ["-----",config.get("pais"),config.get("observador"),config.get("provincia"),
             "scientificName", "kingdom", "family"]
-
-codigo_js = """
-    function (row) {
-        var marker = L.circleMarker(new L.LatLng(row[0], row[1]), {
-            radius: 7,
-            color: '#ffffff',
-            weight: 1.5,
-            fillColor: row[2], 
-            fillOpacity: 0.9
-        });
-        return marker;
-    }
-"""
-
-def crear_criterio(seleccion):
-    valores_unicos = df_full[seleccion].dropna().unique()
-    cant_unico = len(valores_unicos)
-    mapa_colores = plt.get_cmap('hsv', cant_unico)
-    dict_color = {
-        valor : list(mapa_colores(i, bytes=True)[:3]) + [160]
-        for i, valor in enumerate(valores_unicos)
-    }
-    return dict_color
+INFO_TABLA = config.get("taxonomica") + config.get("fecha")
 
 
 def crear_mapa(df):
@@ -57,15 +35,18 @@ def crear_mapa(df):
     mapa_inicial = pdk.ViewState(
                          latitude = df[LAT].mean(),
                          longitude = df[LON].mean(),
-                         zoom = 10,
+                         zoom = 3,
                          pitch = 0,
                     )
     puntos_mapa = pdk.Layer(
                         "ScatterplotLayer",
                         data=df,
+                        id = "capa_puntos",
                         get_position=f"[{LON},{LAT}]",
                         get_fill_color = "COLOR",
-                        get_radius = 50000,
+                        get_radius = 10000,
+                        radius_min_pixels=5,
+                        auto_highlight=True,
                         pickable = True,
                         stroked = True,
                         get_line_color = [255,255,255],
@@ -116,26 +97,58 @@ else:
         how = 'left'
         )
     
+    
 # Elimino los registros invalidos
     df_filtrado = df_completo[~df_completo[config.get("id")].isin(resultado["lista_invalidos"])]
-    df_coor = df_filtrado[[LAT,LON]]
+    df_coor = df_filtrado[[id,LAT,LON]].copy()
 
 st.subheader(F"Cantidad de registros eliminados {resultado["cantidad_invalidos"]}")
 
 seleccion = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO))
 
+#Guardo los colores en la cache
+@st.cache_data
+def calcular_color(dato):
+    color = pdk.data_utils.assign_random_colors(dato)
+    return color
+
 if seleccion != "-----":
-    colores = crear_criterio(seleccion)
-    valores_seleccion = df_coor[id].map(df_full.set_index(id)[seleccion])
-    df_coor['COLOR'] = valores_seleccion.map(colores)
-    df_coor['COLOR'] = df_coor['COLOR'].apply(lambda x: x if isinstance(x, list) else [[128, 128, 128, 160]])
+    color = calcular_color(df_full[seleccion])
+    df_coor['COLOR'] = df_full.apply(lambda row: color.get(row[seleccion]), axis = 1)
+ 
 else:
     df_coor['COLOR'] = [[51, 136, 255, 160]] * len(df_coor)
 
-st.pydeck_chart(crear_mapa(df_coor), 
-          width=800, 
-          height=500
-          )
+evento_punto = st.pydeck_chart(
+                        crear_mapa(df_coor), 
+                        width=800, 
+                        height=500,
+                        on_select = "rerun",
+                        selection_mode="single-object"
+                        )
+
+st.write(evento_punto.selection)
+
+if evento_punto is not None and "selection" in evento_punto:
+    punto = evento_punto.selection
+    objeto_punto = punto["objects"]
+
+    datos_punto = None
+    for nombre_capa, lista_puntos in objeto_punto.items():
+        if len(lista_puntos) > 0:
+            datos_punto = lista_puntos[0]
+            break
+    if datos_punto is not None:
+        id_selec = datos_punto["id"]
+        st.markdown("### 📋 Información del punto seleccionado")
+        df_seleccionado = df_full.query("id == @id_selec")
+        columnas = df_seleccionado.columns
+        st.write("Lo que intentas buscar (INFO_TABLA):", INFO_TABLA)
+        st.dataframe(df_seleccionado[INFO_TABLA],use_container_width=True, hide_index=True)
+    else:
+        st.info("👆 Haz clic exactamente sobre un punto del mapa para desplegar su información.")
+else:
+    st.info("👆 Haz clic exactamente sobre un punto del mapa para desplegar su información.")
 
 if st.button("Cambiar filtros del mapa"):
         st.switch_page("pages/03_Busqueda.py")
