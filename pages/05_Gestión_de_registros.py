@@ -251,6 +251,7 @@ for tab, tab_name in zip(tabs, tab_names):
                         if err:
                             st.error(err)
 
+# esto es un salto de línea en HTML
 st.markdown("<br>", unsafe_allow_html=True)
 col_btn_ins, col_btn_clear, _ = st.columns([1, 1, 4])
 
