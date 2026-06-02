@@ -194,3 +194,127 @@ def validate_record_detailed(record, dataset):
                 pass
                 
     return errors
+
+essential_columns = []
+for key, val in config.items():
+    if key in ['delimitador', 'id']:
+        continue
+    if isinstance(val, list):
+        essential_columns.extend(val)
+    elif val != '':
+        essential_columns.append(val)
+
+if "validation_errors" not in st.session_state:
+    st.session_state["validation_errors"] = {}
+
+for col in essential_columns:
+    st.session_state[f"input_{col}"] = st.session_state.get(f"input_{col}", "")
+
+# Acá usamos la función anterior, para clasificar los campos en categorías
+cat_fields = {'Ubicación': [], 'Temporal': [], 'Taxonomía': [], 'Otros': []}
+for col in essential_columns:
+    cat = get_field_category(col, config)
+    cat_fields[cat].append(col)
+
+tab_names = ["📍 Ubicación", "📅 Temporal", "🧬 Taxonomía", "📝 Otros"]
+tabs = st.tabs(tab_names)
+
+form_inputs = {}
+for tab, tab_name in zip(tabs, tab_names):
+    cat_key = tab_name.split(" ")[1]
+    with tab:
+        cols_in_cat = cat_fields[cat_key]
+        if not cols_in_cat:
+            st.info("No hay campos configurados para esta sección en este dataset.")
+        else:
+            # Esta línea parte la lista de campos en grupos de 2, para que se muestren en dos columnas
+            # Acá me dio una mano Antigravity, me costó la lógica
+            col_chunks = [cols_in_cat[i:i + 2] for i in range(0, len(cols_in_cat), 2)]
+            for row_cols in col_chunks:
+                grid_cols = st.columns(2)
+                for index, field in enumerate(row_cols):
+                    with grid_cols[index]:
+                        info = FIELD_INFO.get(field, {'label': field.capitalize(), 'help': ''})
+                        label = info['label']
+                        help_text = info['help']
+                        
+                        val = st.text_input(
+                            label=label,
+                            value=st.session_state[f"input_{field}"],
+                            key=f"input_{field}",
+                            help=help_text
+                        )
+                        form_inputs[field] = val
+                        
+                        # Muestra el error específico, si existe
+                        err = st.session_state["validation_errors"].get(field)
+                        if err:
+                            st.error(err)
+
+st.markdown("<br>", unsafe_allow_html=True)
+col_btn_ins, col_btn_clear, _ = st.columns([1, 1, 4])
+
+with col_btn_ins:
+    if st.button("Insertar registro", type="primary", use_container_width=True):
+        # 1. Crea estructura vacía del registro a partir del archivo base
+        try:
+            record = create_record_structure(out_filepath, id_column=config['id'], delimiter=config['delimitador'])
+        except Exception:
+            # Fallback en caso de que falle la lectura inicial del archivo
+            record = {col: '' for col in config['taxonomica'] + config['fecha']}
+            
+        # 2. Rellena con los valores ingresados por el usuario
+        for col in essential_columns:
+            if col in record:
+                record[col] = form_inputs[col].strip()
+                
+        # 3. Valida el registro
+        errors = validate_record_detailed(record, dataset_name)
+        
+        if errors:
+            st.session_state["validation_errors"] = errors
+            st.error("Error de validación: Por favor revisá los campos indicados en las pestañas superiores.")
+        else:
+            st.session_state["validation_errors"] = {}
+            
+            try:
+                # 4. Formatea el registro e inyecta el ID autoincremental
+                formatted_record = format_record_for_insertion(record, dataset_name, filepath=out_filepath)
+                
+                # Obtiene las columnas reales en el orden correcto del CSV procesado
+                with open(out_filepath, 'r', encoding='utf-8') as fin:
+                    reader = csv.DictReader(fin, delimiter=config['delimitador'])
+                    fieldnames = reader.fieldnames
+                
+                # Inyecta claves que no estén para evitar KeyErrors
+                for field in fieldnames:
+                    if field not in formatted_record:
+                        formatted_record[field] = ""
+                        
+                # 5. Escribe / Anexa el registro al archivo procesado
+                with open(out_filepath, 'a', encoding='utf-8', newline='') as fout:
+                    writer = csv.DictWriter(fout, fieldnames=fieldnames, delimiter=config['delimitador'])
+                    writer.writerow(formatted_record)
+                    
+                # 6. Registra en el log de operaciones
+                log(dataset_name, "INSERT", 1)
+                
+                # 7. Limpia los campos del formulario
+                for col in essential_columns:
+                    st.session_state[f"input_{col}"] = ""
+                    
+                st.success(f"Registro insertado con éxito. ID asignado: {formatted_record.get(config['id'])}")
+                
+                # Espera y rerunnea para actualizar el sidebar
+                st.rerun()
+                
+            except Exception as e:
+                log(dataset_name, "INSERT", 0, status="ERROR")
+                st.error(f"Error al guardar el registro en el dataset: {e}")
+
+with col_btn_clear:
+    if st.button("Limpiar formulario", use_container_width=True):
+        for col in essential_columns:
+            st.session_state[f"input_{col}"] = ""
+        st.session_state["validation_errors"] = {}
+        st.rerun()
