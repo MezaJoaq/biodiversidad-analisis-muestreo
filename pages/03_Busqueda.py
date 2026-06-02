@@ -86,6 +86,10 @@ if sel_prov and col_prov:        filtros_isin[col_prov] = sel_prov
 filtros_substring = {}
 if txt_obs and col_obs:          filtros_substring[col_obs] = txt_obs
 
+if rango_disp and fecha_desde > fecha_hasta:
+    st.warning("La fecha 'desde' es posterior a 'hasta'; se ignora el rango de fechas.")
+    rango_disp = False
+
 df = buscar_en_dataframe(
     df_full,
     dataset=dataset_name,
