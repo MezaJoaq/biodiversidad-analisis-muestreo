@@ -185,3 +185,22 @@ if id_seleccionado != "—":
             use_container_width=True,
             hide_index=True,
         )
+
+# --- Ejercicio 2.E ---
+st.divider()
+st.subheader("Resumen estadístico del subconjunto filtrado")
+
+num_especies     = df[col_sci].nunique()  if col_sci  and col_sci  in df.columns else "—"
+num_paises       = df[col_pais].nunique() if col_pais and col_pais in df.columns else "—"
+num_provincias   = df[col_prov].nunique() if col_prov and col_prov in df.columns else "—"
+num_observadores = df[col_obs].nunique()  if col_obs  and col_obs  in df.columns else "—"
+
+m1, m2, m3, m4 = st.columns(4)
+with m1:
+    st.metric("Especies únicas", num_especies)
+with m2:
+    st.metric("Países representados", num_paises)
+with m3:
+    st.metric("Provincias representadas", num_provincias)
+with m4:
+    st.metric("Observadores", num_observadores)
