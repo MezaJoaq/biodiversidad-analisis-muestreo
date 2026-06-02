@@ -134,7 +134,7 @@ col_fecha = 'eventDate'
 if col_fecha in df.columns:
     st.subheader("Cantidad de registros por Año")
     
-    fechas_limpias = pd.to_datetime(df[col_fecha], errors='coerce')
+    fechas_limpias = pd.to_datetime(df[col_fecha], errors='coerce', utc=True)
     registros_excluidos = fechas_limpias.isna().sum()
     anios = fechas_limpias.dropna().dt.year.astype(int)
     
