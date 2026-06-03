@@ -13,7 +13,7 @@ nav = st.navigation([
     st.Page("pages/02_Estado_del_sistema.py", title="Estado del sistema"),
     st.Page("pages/03_Busqueda.py", title="Busqueda"),
     st.Page("pages/04_Visualizacion.py", title="Visualizacion"),
-    st.Page("pages/05_Gestión_de_registros.py", title="Gestión de registros"),
+    st.Page("pages/05_Gestion_de_registros.py", title="Gestión de registros"),
     st.Page("pages/07_Ficha_de_datos.py", title= "Ficha de datos")
 ])
 
