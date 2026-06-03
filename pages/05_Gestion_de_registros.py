@@ -4,7 +4,7 @@ import os
 import random
 import pandas as pd
 from src.ui_state import get_current_dataset
-from src.busquedas import buscar_registros
+from src.busquedas import buscar_registros, actualizar_registros
 from src.dataset_config import get_dataset_config, get_dataset_filepath, TRADUCTOR_DATASETS
 from src.insercion import create_record_structure, format_record_for_insertion
 from src.log_operaciones import log
@@ -425,4 +425,55 @@ if st.session_state.get("registro_encontrado"):
             )
 
     if btn_guardar:
-        st.session_state["edit_inputs_pendientes"] = edit_inputs
+        # --- EJERCICIO 4.C ---
+        # 1. Identificar campos realmente modificados para el resumen
+        cambios = {}
+        for field, new_val in edit_inputs.items():
+            old_val = str(registro.get(field, ""))
+            if new_val != old_val:
+                cambios[field] = new_val
+
+        if not cambios:
+            st.info("No se detectaron cambios para guardar.")
+        else:
+            try:
+                # 2. Invocar la función de actualización de la primera etapa (Ejercicio 4.D / 5.D)
+                # Esta función ya valida internamente los datos.
+                afectados = actualizar_registros(
+                    ruta_archivo=out_filepath,
+                    ruta_salida=out_filepath,
+                    identificador=registro.get(id_col_busqueda),
+                    columnaID=id_col_busqueda,
+                    valores_nuevos=cambios,
+                    dataset=dataset_name
+                )
+
+                if afectados > 0:
+                    st.success(f"¡Registro actualizado con éxito! ({afectados} fila/s afectada/s)")
+                    
+                    # 3. Mostrar resumen de los campos modificados (Requisito 4.C)
+                    st.markdown("##### Resumen de modificaciones:")
+                    resumen_list = []
+                    for field, new_val in cambios.items():
+                        info = FIELD_INFO.get(field, {'label': field})
+                        resumen_list.append({
+                            "Campo": info['label'],
+                            "Valor Anterior": registro.get(field, ""),
+                            "Valor Nuevo": new_val
+                        })
+                    st.table(pd.DataFrame(resumen_list))
+
+                    # 4. Actualizar el registro en sesión para que la UI se refresque
+                    for field, new_val in cambios.items():
+                        registro[field] = new_val
+                    st.session_state["registro_encontrado"] = registro
+                    
+                    # Limpiar caché de Streamlit para que las métricas (Página 2) se actualicen
+                    st.cache_data.clear()
+                else:
+                    # Si no hay afectados, la validación interna de actualizar_registros falló
+                    st.error("No se pudo aplicar el cambio. Verifique que los valores ingresados sean válidos (fechas ISO 8601, coordenadas en rango, etc.).")
+            
+            except Exception as e:
+                st.error(f"Error técnico al intentar actualizar: {e}")
+        # ---------------------
