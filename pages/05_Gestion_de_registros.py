@@ -334,7 +334,7 @@ if btn_clear:
     st.session_state["validation_errors"] = {}
     st.rerun()
 
-# --- Ejercicio 4.B --- Búsqueda por identificador
+
 st.divider()
 st.subheader("Buscar registro por identificador")
 
@@ -369,3 +369,44 @@ if st.session_state.get("registro_encontrado"):
         columns=["Campo", "Valor"],
     )
     st.dataframe(df_ficha, use_container_width=True, hide_index=True)
+
+    st.markdown("#### Editar registro")
+    edit_ver = st.session_state["edit_form_version"]
+    with st.form(key=f"edit_record_form_{edit_ver}"):
+        st.text_input(
+            f"{id_col_busqueda} (no editable)",
+            value=str(registro.get(id_col_busqueda, "")),
+            disabled=True,
+            key=f"edit_id_display_{edit_ver}",
+        )
+        edit_inputs = {}
+        tab_names_edit = ["📍 Ubicación", "📅 Temporal", "🧬 Taxonomía", "📝 Otros"]
+        tabs_edit = st.tabs(tab_names_edit)
+        for tab, tab_name in zip(tabs_edit, tab_names_edit):
+            cat_key = tab_name.split(" ")[1]
+            with tab:
+                cols_in_cat = cat_fields[cat_key]
+                if not cols_in_cat:
+                    st.info("No hay campos configurados para esta sección.")
+                else:
+                    col_chunks = [cols_in_cat[i:i+2] for i in range(0, len(cols_in_cat), 2)]
+                    for row_cols in col_chunks:
+                        grid_cols = st.columns(2)
+                        for idx, field in enumerate(row_cols):
+                            with grid_cols[idx]:
+                                info = FIELD_INFO.get(field, {'label': field.capitalize(), 'help': ''})
+                                edit_inputs[field] = st.text_input(
+                                    label=info['label'],
+                                    value=str(registro.get(field, "")),
+                                    key=f"edit_{field}_{edit_ver}",
+                                    help=info['help'],
+                                )
+        st.markdown("<br>", unsafe_allow_html=True)
+        _, col_btn, _ = st.columns([3, 2, 3])
+        with col_btn:
+            btn_guardar = st.form_submit_button(
+                "Guardar cambios", type="primary", use_container_width=True
+            )
+
+    if btn_guardar:
+        st.session_state["edit_inputs_pendientes"] = edit_inputs
