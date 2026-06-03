@@ -1,13 +1,7 @@
 import streamlit as st
 from src.ui_state import get_current_dataset
 
-st.set_page_config(
-    page_title = "DARWINITE",
-    page_icon = ":herb:",
-    layout = "wide"
-)
-
-get_current_dataset()
+get_current_dataset(page_key="inicio")
 
 st.title("🌿 DARWINITE", text_alignment="center")
 st.divider()

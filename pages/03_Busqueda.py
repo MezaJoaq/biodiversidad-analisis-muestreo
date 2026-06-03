@@ -11,7 +11,7 @@ st.set_page_config(
     layout="wide",
 )
 
-dataset_name = get_current_dataset()
+dataset_name = get_current_dataset(page_key="busqueda")
 
 try:
     df_full = load_dataframe(dataset_name)
@@ -64,12 +64,17 @@ with c2:
     obs_deshabilitado = not (col_obs and col_obs in df_full.columns)
     txt_obs = st.text_input("Observador (substring)", disabled=obs_deshabilitado)
 
-    rango_disp = bool(col_fecha and col_fecha in df_full.columns)
-    if rango_disp:
-        fecha_desde = st.date_input("Fecha desde", value=date(2000, 1, 1), key="fecha_desde")
-        fecha_hasta = st.date_input("Fecha hasta", value=date.today(),      key="fecha_hasta")
+    fecha_disponible = bool(col_fecha and col_fecha in df_full.columns)
+    if fecha_disponible:
+        filtrar_fecha = st.checkbox("Filtrar por rango de fechas")
+        fecha_desde = st.date_input("Fecha desde", value=date(2000, 1, 1),
+                                    key="fecha_desde", disabled=not filtrar_fecha)
+        fecha_hasta = st.date_input("Fecha hasta", value=date.today(),
+                                    key="fecha_hasta", disabled=not filtrar_fecha)
+        rango_disp = filtrar_fecha
     else:
         st.info("Este dataset no tiene columna de fecha disponible.")
+        rango_disp = False
         fecha_desde = fecha_hasta = None
 
 # --- Aplicar todos los filtros vía buscar_en_dataframe ---
@@ -80,6 +85,10 @@ if sel_prov and col_prov:        filtros_isin[col_prov] = sel_prov
 
 filtros_substring = {}
 if txt_obs and col_obs:          filtros_substring[col_obs] = txt_obs
+
+if rango_disp and fecha_desde > fecha_hasta:
+    st.warning("La fecha 'desde' es posterior a 'hasta'; se ignora el rango de fechas.")
+    rango_disp = False
 
 df = buscar_en_dataframe(
     df_full,
@@ -112,12 +121,25 @@ st.markdown(f"**{len(df):,} registros encontrados**")
 
 # --- Ejercicio 2.D ---
 nombre_archivo = f"{dataset_name}_busqueda_{date.today().strftime('%Y-%m-%d')}.csv"
-st.download_button(
-    label="Exportar resultados (CSV)",
-    data=df[display_cols].to_csv(index=False).encode("utf-8"),
-    file_name=nombre_archivo,
-    mime="text/csv",
-)
+
+btn1, btn2, vacio = st.columns([1, 1, 4], gap="small")
+with btn1:
+    st.download_button(
+        label="Exportar todo (CSV)",
+        data=df[display_cols].to_csv(index=False).encode("utf-8"),
+        file_name=nombre_archivo,
+        mime="text/csv",
+        use_container_width=True,
+    )
+with btn2:
+    if st.button("Ver ficha", use_container_width=True):
+        st.session_state["df_datos"] = df[display_cols]
+        st.session_state["nombre_dataset"] = dataset_name
+        st.switch_page("pages/07_Ficha_de_datos.py")
+
+if st.session_state.get("cambio_dataset"):
+    st.toast("Dataset modificado volviendo a la pagina de busqueda", icon="🔄", duration="short")
+    st.session_state["cambio_dataset"] = False
 
 PAGE_SIZE = 50
 page_key  = f"busqueda_pagina_{dataset_name}"
@@ -154,6 +176,13 @@ st.dataframe(
     hide_index=True,
 )
 
+st.download_button(
+    label="Exportar página actual (CSV)",
+    data=df[display_cols].iloc[inicio:fin].to_csv(index=False).encode("utf-8"),
+    file_name=nombre_archivo,
+    mime="text/csv",
+)
+
 id_col = config['id']
 ids_pagina = df[id_col].iloc[inicio:fin].astype(str).tolist()
 id_seleccionado = st.selectbox("Ver detalle de un registro", options=["—"] + ids_pagina)
@@ -165,3 +194,28 @@ if id_seleccionado != "—":
             use_container_width=True,
             hide_index=True,
         )
+
+# --- Ejercicio 2.E ---
+st.divider()
+st.subheader("Resumen estadístico del subconjunto filtrado")
+
+if len(df) == 0:
+    st.info("No hay registros que coincidan con los filtros aplicados.")
+else:
+    num_especies     = df[col_sci].nunique()  if col_sci  and col_sci  in df.columns else "—"
+    num_paises       = df[col_pais].nunique() if col_pais and col_pais in df.columns else "—"
+    num_provincias   = df[col_prov].nunique() if col_prov and col_prov in df.columns else "—"
+    num_observadores = df[col_obs].nunique()  if col_obs  and col_obs  in df.columns else "—"
+
+    m1, m2, m3, m4 = st.columns(4)
+    with m1:
+        st.metric("Especies únicas", num_especies)
+    with m2:
+        st.metric("Países representados", num_paises)
+    with m3:
+        st.metric("Provincias representadas", num_provincias)
+    with m4:
+        st.metric("Observadores", num_observadores)
+
+    if not col_prov:
+        st.caption("Este dataset no registra provincias.")

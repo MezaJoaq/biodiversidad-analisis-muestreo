@@ -50,7 +50,7 @@ def get_cached_metrics(d_name, path, delim, enc):
     }
 
 # 1. Obtener el dataset seleccionado en el sidebar
-dataset_name = get_current_dataset()
+dataset_name = get_current_dataset("visualizacion")
 
 st.title("📊 Análisis Visual de Biodiversidad")
 st.caption(f"Explorando el dataset: **{dataset_name.upper()}**")
@@ -134,7 +134,7 @@ col_fecha = 'eventDate'
 if col_fecha in df.columns:
     st.subheader("Cantidad de registros por Año")
     
-    fechas_limpias = pd.to_datetime(df[col_fecha], errors='coerce')
+    fechas_limpias = pd.to_datetime(df[col_fecha], errors='coerce', utc=True)
     registros_excluidos = fechas_limpias.isna().sum()
     anios = fechas_limpias.dropna().dt.year.astype(int)
     

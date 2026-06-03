@@ -1,3 +1,5 @@
+"""Registro de operaciones sobre datasets en logs/operations.log."""
+
 import datetime as dt
 from pathlib import Path
 
