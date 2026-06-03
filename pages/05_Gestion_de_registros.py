@@ -215,6 +215,12 @@ if "form_version" not in st.session_state:
 if "registro_encontrado" not in st.session_state:
     st.session_state["registro_encontrado"] = None
 
+if "busqueda_estado" not in st.session_state:
+    st.session_state["busqueda_estado"] = None  # None | "found" | "not_found" | "empty"
+
+if "busqueda_id_ultimo" not in st.session_state:
+    st.session_state["busqueda_id_ultimo"] = ""
+
 if "edit_form_version" not in st.session_state:
     st.session_state["edit_form_version"] = 0
 version = st.session_state["form_version"]
@@ -346,8 +352,8 @@ id_buscado = st.text_input(
 
 if st.button("Buscar registro", key="btn_buscar_id"):
     if not id_buscado.strip():
-        st.warning("Ingresá un identificador para buscar.")
         st.session_state["registro_encontrado"] = None
+        st.session_state["busqueda_estado"] = "empty"
     else:
         resultados = buscar_registros(
             out_filepath,
@@ -356,10 +362,20 @@ if st.button("Buscar registro", key="btn_buscar_id"):
         )
         if resultados:
             st.session_state["registro_encontrado"] = resultados[0]
+            st.session_state["busqueda_estado"] = "found"
             st.session_state["edit_form_version"] += 1
         else:
             st.session_state["registro_encontrado"] = None
-            st.warning(f"No se encontró ningún registro con {id_col_busqueda} = '{id_buscado}'.")
+            st.session_state["busqueda_estado"] = "not_found"
+            st.session_state["busqueda_id_ultimo"] = id_buscado.strip()
+
+if st.session_state["busqueda_estado"] == "empty":
+    st.warning("Ingresá un identificador para buscar.")
+elif st.session_state["busqueda_estado"] == "not_found":
+    st.warning(
+        f"No se encontró ningún registro con "
+        f"{id_col_busqueda} = '{st.session_state['busqueda_id_ultimo']}'."
+    )
 
 if st.session_state.get("registro_encontrado"):
     registro = st.session_state["registro_encontrado"]
