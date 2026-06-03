@@ -2,7 +2,9 @@ import streamlit as st
 import csv
 import os
 import random
+import pandas as pd
 from src.ui_state import get_current_dataset
+from src.busquedas import buscar_registros
 from src.dataset_config import get_dataset_config, get_dataset_filepath, TRADUCTOR_DATASETS
 from src.insercion import create_record_structure, format_record_for_insertion
 from src.log_operaciones import log
@@ -209,6 +211,12 @@ if "validation_errors" not in st.session_state:
 
 if "form_version" not in st.session_state:
     st.session_state["form_version"] = 0
+
+if "registro_encontrado" not in st.session_state:
+    st.session_state["registro_encontrado"] = None
+
+if "edit_form_version" not in st.session_state:
+    st.session_state["edit_form_version"] = 0
 version = st.session_state["form_version"]
 
 # Acá usamos la función anterior, para clasificar los campos en categorías
@@ -325,3 +333,39 @@ if btn_clear:
     st.session_state["form_version"] += 1
     st.session_state["validation_errors"] = {}
     st.rerun()
+
+# --- Ejercicio 4.B --- Búsqueda por identificador
+st.divider()
+st.subheader("Buscar registro por identificador")
+
+id_col_busqueda = config['id']
+id_buscado = st.text_input(
+    f"Identificador a buscar ({id_col_busqueda})",
+    key="busqueda_id_input",
+)
+
+if st.button("Buscar registro", key="btn_buscar_id"):
+    if not id_buscado.strip():
+        st.warning("Ingresá un identificador para buscar.")
+        st.session_state["registro_encontrado"] = None
+    else:
+        resultados = buscar_registros(
+            out_filepath,
+            filtros={"id": id_buscado.strip()},
+            dataset=dataset_name,
+        )
+        if resultados:
+            st.session_state["registro_encontrado"] = resultados[0]
+            st.session_state["edit_form_version"] += 1
+        else:
+            st.session_state["registro_encontrado"] = None
+            st.warning(f"No se encontró ningún registro con {id_col_busqueda} = '{id_buscado}'.")
+
+if st.session_state.get("registro_encontrado"):
+    registro = st.session_state["registro_encontrado"]
+    st.success(f"Registro encontrado: {id_col_busqueda} = {registro.get(id_col_busqueda)}")
+    df_ficha = pd.DataFrame(
+        list(registro.items()),
+        columns=["Campo", "Valor"],
+    )
+    st.dataframe(df_ficha, use_container_width=True, hide_index=True)
