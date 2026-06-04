@@ -599,4 +599,63 @@ with tab_elim_lista:
                     st.error(f"Error al eliminar: {e}")
 
 with tab_elim_cond:
-    st.info("Próximamente — modalidad 3")
+    st.markdown("Eliminá todos los registros que cumplan una condición sobre una columna y un valor.")
+    _cols_dataset = load_dataframe(dataset_name).columns.tolist()
+    col_cond_sel = st.selectbox("Columna", options=_cols_dataset, key="elim_cond_col")
+    operador_sel = st.selectbox(
+        "Operador",
+        options=["==", "!=", ">", ">=", "<", "<="],
+        key="elim_cond_op",
+    )
+    elim_cond_val = st.text_input("Valor", key="elim_cond_val")
+
+    if st.button("Vista previa", key="btn_elim_cond_prev"):
+        if not col_cond_sel or not elim_cond_val.strip():
+            st.session_state["elim_preview"] = {"modo": "cond_vacio", "registros": [], "params": {}}
+        else:
+            df_tmp = load_dataframe(dataset_name)
+            mascara = df_tmp[col_cond_sel].apply(
+                lambda v: cumple_condicion(v, operador_sel, elim_cond_val.strip())
+            )
+            filas = df_tmp[mascara].to_dict(orient="records")
+            st.session_state["elim_preview"] = {
+                "modo": "cond",
+                "registros": filas,
+                "params": {
+                    "columna": col_cond_sel,
+                    "operador": operador_sel,
+                    "valor": elim_cond_val.strip(),
+                },
+            }
+
+    prev = st.session_state["elim_preview"]
+    if prev["modo"] == "cond_vacio":
+        st.warning("Seleccioná una columna e ingresá un valor para continuar.")
+    elif prev["modo"] == "cond":
+        p = prev["params"]
+        if not prev["registros"]:
+            st.info(f"Ningún registro cumple la condición `{p['columna']} {p['operador']} '{p['valor']}'`.")
+        else:
+            st.warning(
+                f"Se eliminarán **{len(prev['registros'])}** registro/s donde "
+                f"`{p['columna']} {p['operador']} '{p['valor']}'`. Revisalos antes de confirmar:"
+            )
+            df_show = pd.DataFrame(prev["registros"])
+            cols_show = [c for c in _prev_cols if c in df_show.columns]
+            st.dataframe(df_show[cols_show], use_container_width=True, hide_index=True)
+            if st.button("⚠️ Confirmar eliminación", key="btn_elim_cond_confirm", type="primary"):
+                try:
+                    eliminar_por_condicion(
+                        ruta_entrada=str(out_filepath),
+                        ruta_salida=str(out_filepath),
+                        columnaID=p["columna"],
+                        condicion=p["operador"],
+                        valor=p["valor"],
+                        dataset=dataset_name,
+                    )
+                    st.success(f"Se eliminaron {len(prev['registros'])} registro/s correctamente.")
+                    st.cache_data.clear()
+                    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error al eliminar: {e}")
