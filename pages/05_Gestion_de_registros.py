@@ -545,7 +545,58 @@ with tab_elim_id:
                     st.error(f"Error al eliminar: {e}")
 
 with tab_elim_lista:
-    st.info("Próximamente — modalidad 2")
+    st.markdown("Eliminá todos los registros cuyo valor en una columna coincida con uno o varios valores ingresados.")
+    col_lista_sel = st.selectbox(
+        "Columna",
+        options=[c for c in load_dataframe(dataset_name).columns if c],
+        key="elim_lista_col",
+    )
+    elim_lista_vals = st.text_area(
+        "Valores a eliminar (uno por línea)",
+        key="elim_lista_vals",
+        help="Ingresá un valor por línea. Se eliminarán todos los registros que coincidan con cualquiera de ellos.",
+    )
+
+    if st.button("Vista previa", key="btn_elim_lista_prev"):
+        valores = [v.strip() for v in elim_lista_vals.splitlines() if v.strip()]
+        if not col_lista_sel or not valores:
+            st.session_state["elim_preview"] = {"modo": "lista_vacio", "registros": [], "params": {}}
+        else:
+            df_tmp = load_dataframe(dataset_name)
+            mascara = df_tmp[col_lista_sel].astype(str).isin(set(valores))
+            filas = df_tmp[mascara].to_dict(orient="records")
+            st.session_state["elim_preview"] = {
+                "modo": "lista",
+                "registros": filas,
+                "params": {"columna": col_lista_sel, "valores": valores},
+            }
+
+    prev = st.session_state["elim_preview"]
+    if prev["modo"] == "lista_vacio":
+        st.warning("Seleccioná una columna e ingresá al menos un valor.")
+    elif prev["modo"] == "lista":
+        if not prev["registros"]:
+            st.info(f"No se encontró ningún registro con los valores indicados en '{prev['params']['columna']}'.")
+        else:
+            st.warning(f"Se eliminarán **{len(prev['registros'])}** registro/s. Revisalos antes de confirmar:")
+            df_show = pd.DataFrame(prev["registros"])
+            cols_show = [c for c in _prev_cols if c in df_show.columns]
+            st.dataframe(df_show[cols_show], use_container_width=True, hide_index=True)
+            if st.button("⚠️ Confirmar eliminación", key="btn_elim_lista_confirm", type="primary"):
+                try:
+                    eliminar_por_lista(
+                        ruta_entrada=str(out_filepath),
+                        ruta_salida=str(out_filepath),
+                        columnaID=prev["params"]["columna"],
+                        identificador=prev["params"]["valores"],
+                        dataset=dataset_name,
+                    )
+                    st.success(f"Se eliminaron {len(prev['registros'])} registro/s correctamente.")
+                    st.cache_data.clear()
+                    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error al eliminar: {e}")
 
 with tab_elim_cond:
     st.info("Próximamente — modalidad 3")
