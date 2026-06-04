@@ -14,6 +14,7 @@ nav = st.navigation([
     st.Page("pages/03_Busqueda.py", title="Busqueda"),
     st.Page("pages/04_Visualizacion.py", title="Visualizacion"),
     st.Page("pages/05_Gestion_de_registros.py", title="Gestión de registros"),
+    st.Page("pages/06_Exploracion_de_datasets.py", title="Exploración de datasets"),
     st.Page("pages/07_Ficha_de_datos.py", title= "Ficha de datos")
 ])
 
