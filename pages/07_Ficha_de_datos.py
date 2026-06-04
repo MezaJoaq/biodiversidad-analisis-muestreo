@@ -36,7 +36,8 @@ if st.session_state.get("nombre_dataset") != dataset_name:
     st.switch_page("pages/03_Busqueda.py")  
 
 def extraer_multimedia(nombre,df_multimedia,id_media):
-    
+    imagenes = []
+
     if nombre == 'inaturalist':
         mascara_media = (df_multimedia[config.get("id")].astype(str) == str(id_media))
     else:
@@ -52,7 +53,10 @@ def extraer_multimedia(nombre,df_multimedia,id_media):
                         return valor
                 if nombre == "inaturalist":
                     if ".jpeg" in valor or ".jpg" in valor:
-                        return valor
+                        imagenes.append(valor)
+
+    if nombre == "inaturalist":
+        return imagenes
                 
     return None
 
@@ -74,12 +78,7 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
         # Asignación ultra rápida del color por defecto
         df_coor['COLOR'] = pd.Series([[51, 136, 255, 160]] * len(df_coor), index=df_coor.index)
 
-    mapa_inicial = pdk.ViewState(
-                         latitude = df_coor[LAT].mean(),
-                         longitude = df_coor[LON].mean(),
-                         zoom = 3,
-                         pitch = 0,
-                    )
+   
     if mapa_seleccionado == "Comun":
         puntos = pdk.Layer(
                             "ScatterplotLayer",
@@ -95,6 +94,7 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
                             get_line_color = [255,255,255],
                             line_width_min_pixels=1,
                         )
+        inclinacion = 0
     elif mapa_seleccionado == "Hexagono":
         puntos = pdk.Layer(
             "HexagonLayer",
@@ -102,10 +102,17 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
             get_position=f"[{LON}, {LAT}]",
             radius=15000,          
             elevation_scale=50,
-            elevation_range=[0, 3000],
+            elevation_range=[0, 5000],
             extruded=True,      
             coverage=1
     )
+        inclinacion = 45 
+    mapa_inicial = pdk.ViewState(
+                         latitude = df_coor[LAT].mean(),
+                         longitude = df_coor[LON].mean(),
+                         zoom = 3,
+                         pitch = inclinacion,
+                    )
     return pdk.Deck( layers=[puntos], initial_view_state=mapa_inicial, map_style="road")
 
 
@@ -150,7 +157,7 @@ col_mapa, col_ficha = st.columns([0.6, 0.4])
 
 cant_act = len(df_datos)
 with col_mapa:
-    if seleccion_mapa == "comun":
+    if seleccion_mapa == "Comun":
         evento_punto = st.pydeck_chart(
                             crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
                             width=1000, 
@@ -158,61 +165,74 @@ with col_mapa:
                             on_select = "rerun",
                             selection_mode="single-object"
                             )
+        with col_ficha:
+            if evento_punto is not None and "selection" in evento_punto:
+                punto = evento_punto.selection
+                objeto_punto = punto["objects"]
+                datos_punto = None
+
+                for nombre_capa, lista_puntos in objeto_punto.items():
+                    if len(lista_puntos) > 0:
+                        datos_punto = lista_puntos[0]
+                        break
+                if datos_punto is not None:
+                    id_selec = datos_punto["id"]
+                    df_indexado = df_datos.set_index(id)
+                    df_seleccionado = df_indexado.loc[[id_selec]]
+                    datos = df_seleccionado[INFO_TABLA].iloc[0]
+
+                    with st.container(border=True):
+                        st.subheader("🌿 Informacion taxonomica de la especie")
+                        st.divider()
+
+                        for columna, valor in datos.items():
+                            nombre = str(columna).replace('_', ' ').title()
+                            col_prop, col_valor = st.columns([1, 2])
+                            with col_prop:
+                                    st.markdown(f"**{nombre}**")
+                            with col_valor:
+                                texto_valor = valor if valor and str(valor).lower() != 'none' else '-'
+                                st.markdown(f"{texto_valor}")
+                        
+                        if dataset_name == "xenocanto":
+                            url_audio = extraer_multimedia(dataset_name,multimedia, id_selec)
+                            #st.write(url_audio)
+                            if url_audio is not None:
+                                st.audio(url_audio, format="audio/mp3")
+                            else:
+                                st.info("No se encontro audio para esta observacion")
+                
+                        if dataset_name == "inaturalist":
+                            url_imagen = extraer_multimedia(dataset_name,multimedia, id_selec)
+                            if url_imagen is not None:
+                                #st.write(url_imagen)
+                                with st.expander("📷 Ver fotografía del espécimen"):
+                                    if "pos_imagen" not in st.session_state:
+                                         st.session_state["pos_imagen"] = 0
+                                    if st.session_state["pos_imagen"] >= len(url_imagen):
+                                         st.session_state["pos_imagen"] = 0
+                                    if len(url_imagen) > 1:
+                                        if len(url_imagen) > 1:
+                                            col_izq, col_der, vacio = st.columns([1, 1, 3]) # Columnas para juntar los botones
+                                            with col_izq:
+                                                if st.button("←", key="btn_atras") and st.session_state["pos_imagen"] > 0:
+                                                    st.session_state["pos_imagen"] -= 1     
+                                            with col_der:
+                                                if st.button("→", key="btn_adelante") and st.session_state["pos_imagen"] < len(url_imagen) - 1:
+                                                    st.session_state["pos_imagen"] += 1
+                                    st.image(url_imagen[st.session_state["pos_imagen"] ],width=300)
+                            else:
+                                st.info("No se encontro imagen para esta observacion")
+                else:
+                    st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
+                
+            else:
+                st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
+
     else:  
                         st.pydeck_chart(
                             crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
                             width=1000, 
                             height=750,
                             )
-
-with col_ficha:
-    if evento_punto is not None and "selection" in evento_punto:
-        punto = evento_punto.selection
-        objeto_punto = punto["objects"]
-        datos_punto = None
-
-        for nombre_capa, lista_puntos in objeto_punto.items():
-            if len(lista_puntos) > 0:
-                datos_punto = lista_puntos[0]
-                break
-        if datos_punto is not None:
-            id_selec = datos_punto["id"]
-            df_indexado = df_datos.set_index(id)
-            df_seleccionado = df_indexado.loc[[id_selec]]
-            datos = df_seleccionado[INFO_TABLA].iloc[0]
-
-            with st.container(border=True):
-                st.subheader("🌿 Informacion taxonomica de la especie")
-                st.divider()
-
-                for columna, valor in datos.items():
-                    nombre = str(columna).replace('_', ' ').title()
-                    col_prop, col_valor = st.columns([1, 2])
-                    with col_prop:
-                            st.markdown(f"**{nombre}**")
-                    with col_valor:
-                        texto_valor = valor if valor and str(valor).lower() != 'none' else '-'
-                        st.markdown(f"{texto_valor}")
-                
-                if dataset_name == "xenocanto":
-                    url_audio = extraer_multimedia(dataset_name,multimedia, id_selec)
-                    #st.write(url_audio)
-                    if url_audio is not None:
-                        st.audio(url_audio, format="audio/mp3")
-                    else:
-                        st.info("No se encontro audio para esta observacion")
-        
-                if dataset_name == "inaturalist":
-                    url_imagen = extraer_multimedia(dataset_name,multimedia, id_selec)
-                    if url_imagen is not None:
-                        #st.write(url_imagen)
-                        with st.expander("📷 Ver fotografía del espécimen"):
-                            st.image(url_imagen,width=300)
-                    else:
-                        st.info("No se encontro imagen para esta observacion")
-        else:
-            st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
-        
-    else:
-        st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
 
