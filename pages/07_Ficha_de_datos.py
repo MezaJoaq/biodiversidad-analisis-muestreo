@@ -63,7 +63,7 @@ def preparar_mapa(dataset_name,path):
         return df_multimedia
 
 @st.cache_resource
-def crear_mapa(_df,criterio_seleccionado,cant):
+def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
     #Cambie a pydeck porque folium es una cagada
     df_coor = _df[[id,LAT,LON]].copy()
 
@@ -80,22 +80,33 @@ def crear_mapa(_df,criterio_seleccionado,cant):
                          zoom = 3,
                          pitch = 0,
                     )
-    puntos_mapa = pdk.Layer(
-                        "ScatterplotLayer",
-                        data=df_coor,
-                        id = "capa_puntos",
-                        get_position=f"[{LON},{LAT}]",
-                        get_fill_color = "COLOR",
-                        get_radius = 5000,
-                        radius_min_pixels=3.5,
-                        auto_highlight=True,
-                        pickable = True,
-                        stroked = True,
-                        get_line_color = [255,255,255],
-                        line_width_min_pixels=1,
-                    )
-    
-    return pdk.Deck( layers=[puntos_mapa], initial_view_state=mapa_inicial, map_style="road")
+    if mapa_seleccionado == "Comun":
+        puntos = pdk.Layer(
+                            "ScatterplotLayer",
+                            data=df_coor,
+                            id = "capa_puntos",
+                            get_position=f"[{LON},{LAT}]",
+                            get_fill_color = "COLOR",
+                            get_radius = 5000,
+                            radius_min_pixels=3.5,
+                            auto_highlight=True,
+                            pickable = True,
+                            stroked = True,
+                            get_line_color = [255,255,255],
+                            line_width_min_pixels=1,
+                        )
+    elif mapa_seleccionado == "Hexagono":
+        puntos = pdk.Layer(
+            "HexagonLayer",
+            data=df_coor,
+            get_position=f"[{LON}, {LAT}]",
+            radius=15000,          
+            elevation_scale=50,
+            elevation_range=[0, 3000],
+            extruded=True,      
+            coverage=1
+    )
+    return pdk.Deck( layers=[puntos], initial_view_state=mapa_inicial, map_style="road")
 
 
 def criterio_disp(opciones,df):
@@ -129,22 +140,30 @@ if df_datos is None or df_datos.empty:
             st.switch_page("pages/03_Busqueda.py")
         st.stop()
 
+opciones_mapa = ["Comun","Hexagono"]
+seleccion_criterio = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO,df_datos), index=0)
+seleccion_mapa = st.selectbox("Seleccione el tipo de mapa", opciones_mapa, index=0)
 
 multimedia = preparar_mapa(dataset_name,config.get('multimedia'))
-
-seleccion = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO,df_datos))
 
 col_mapa, col_ficha = st.columns([0.6, 0.4])
 
 cant_act = len(df_datos)
 with col_mapa:
-    evento_punto = st.pydeck_chart(
-                        crear_mapa(df_datos,seleccion,cant_act), 
-                        width=1000, 
-                        height=750,
-                        on_select = "rerun",
-                        selection_mode="single-object"
-                        )
+    if seleccion_mapa == "comun":
+        evento_punto = st.pydeck_chart(
+                            crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
+                            width=1000, 
+                            height=750,
+                            on_select = "rerun",
+                            selection_mode="single-object"
+                            )
+    else:  
+                        st.pydeck_chart(
+                            crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
+                            width=1000, 
+                            height=750,
+                            )
 
 with col_ficha:
     if evento_punto is not None and "selection" in evento_punto:
