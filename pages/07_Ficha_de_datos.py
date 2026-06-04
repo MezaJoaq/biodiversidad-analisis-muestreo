@@ -7,7 +7,7 @@ import pydeck as pdk
 from src.ui_state import get_current_dataset
 from src.dataset_config import get_dataset_config
 from src.lectura import load_dataframe
-from src.validaciones import validar_coordenadas
+from src.validaciones import evaluar_cotas_america
 
 
 st.set_page_config(
@@ -25,10 +25,12 @@ CRITERIO = ["-----",config.get("pais"),config.get("observador"),config.get("prov
             "scientificName", "kingdom", "family"]
 INFO_TABLA = config.get("taxonomica") + config.get("fecha")
 INFO_TABLA.append(config.get("pais"))
+INFO_TABLA.append(LAT)
+INFO_TABLA.append(LON)
+PAGINA_ACTUAL = "ficha"
 
-def extraer_multimedia(nombre, path,id_media):
+def extraer_multimedia(df_multimedia,id_media):
     
-    df_multimedia = load_dataframe(nombre,path)
     if nombre == 'inaturalist':
         mascara_media = (df_multimedia[config.get("id")].astype(str) == str(id_media))
     else:
@@ -49,6 +51,39 @@ def extraer_multimedia(nombre, path,id_media):
 
     return None
 
+@st.cache_data
+def preparar_mapa(dataset_name, _datos,path):
+    """
+    try:
+        df_full = load_dataframe(dataset_name)
+    except Exception:
+        st.warning("No hay datos disponibles. Revisa que hayas generado los archivos procesados con `generar_processed.py`.")
+        st.stop()
+    """
+
+    #resultado_invalidos = evaluar_cotas_america(dataset_name, path = None)
+    #ids_invalidos = [str(val) for val in resultado_invalidos["lista_ids"]]
+    #Aseguro que no tire error al refrescar la pagina
+    if _datos is None or _datos.empty:
+        st.error("⚠️ No se encontraron los datos para generar al grafico")
+        if st.button("Volver a busqueda"):
+            st.switch_page("pages/03_Busqueda.py")
+        st.stop()
+    """
+    else:
+        df_completo = datos.merge(
+        df_full[[id,LAT,LON,'kingdom']],
+        on = id,
+        how = 'left'
+        )
+    """
+    # Elimino los registros invalidos
+    #df_filtrado = _datos[~_datos[id].astype(str).isin(resultado_invalidos["lista_ids"])]
+    df_coor = _datos[[id,LAT,LON]].copy()
+    df_multimedia = load_dataframe(dataset_name,path)
+    return df_coor, df_multimedia
+
+@st.cache_resource
 def crear_mapa(df):
     #Cambie a pydeck porque folium es una cagada
     mapa_inicial = pdk.ViewState(
@@ -80,10 +115,10 @@ def crear_mapa(df):
     return mapa_darwin
 
 
-def criterio_disp(opciones):
+def criterio_disp(opciones,df):
     opciones_disponibles = []
     for opc in opciones:
-        if opc in df_full.columns or opc == "-----":
+        if opc in df.columns or opc == "-----":
             opciones_disponibles.append(opc)
     return opciones_disponibles
 
@@ -93,14 +128,11 @@ if st.button("⬅️ Cambiar filtros del mapa"):
 
 st.title("🌎 Visualizacion geografica")
 
-try:
-    df_full = load_dataframe(dataset_name)
-    df_datos = st.session_state.get("df_datos")
-except Exception:
-    st.warning("No hay datos disponibles. Revisa que hayas generado los archivos procesados con `generar_processed.py`.")
-    st.stop()
 
-resultado_invalidos = validar_coordenadas(dataset_name, path = None)
+#Me aseguro que solo se ejecute la primera vez que se entra a la pagina
+if st.session_state["nombre_pagina"] != PAGINA_ACTUAL:
+    #st.toast(f"Se han excluido {(len())resultado_invalidos['cantidad_invalidos']} registros del mapa", icon = "⚠️", duration="infinite")
+    st.session_state["nombre_pagina"] = PAGINA_ACTUAL
 
 #Vuelve a la pagina de busqueda si se cambia el dataset
 if st.session_state.get("nombre_dataset") != dataset_name:
@@ -108,25 +140,15 @@ if st.session_state.get("nombre_dataset") != dataset_name:
     st.session_state["cambio_dataset"] = True
     st.switch_page("pages/03_Busqueda.py")  
 
-#Aseguro que no tire error al refrescar la pagina
-if df_datos is None or df_datos.empty:
-    st.error("⚠️ No se encontraron los datos para generar al grafico")
-    if st.button("Volver a busqueda"):
-        st.switch_page("pages/03_Busqueda.py")
-    st.stop()
-else:
-    df_completo = df_datos.merge(
-        df_full[[id,LAT,LON,'kingdom']],
-        on = id,
-        how = 'left'
-        )
-    
-# Elimino los registros invalidos
-    df_filtrado = df_completo[~df_completo[config.get("id")].isin(resultado_invalidos["lista_invalidos"])]
-    df_coor = df_filtrado[[id,LAT,LON]].copy()
+try:
+    df_datos = st.session_state.get("df_datos")
+except Exception:
+        st.warning("No hay datos disponibles. Revisa que hayas generado los archivos procesados con `generar_processed.py`.")
+        st.stop()
 
+df_coor, multimedia = preparar_mapa(dataset_name,df_datos,config.get('multimedia'))
 
-seleccion = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO))
+seleccion = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO,df_datos))
 
 #Guardo los colores en la cache
 @st.cache_data
@@ -135,12 +157,12 @@ def calcular_color(dato):
     return pdk.data_utils.assign_random_colors(color)
 
 if seleccion != "-----":
-    columna_limpia = df_filtrado[seleccion].astype(str).str.strip().str.upper()
+    columna_limpia = df_datos[seleccion].astype(str).str.strip().str.upper()
 
     color = calcular_color(columna_limpia)
-    df_filtrado['COLOR'] = columna_limpia.map(color)
+    df_datos['COLOR'] = columna_limpia.map(color)
 
-    df_coor = df_filtrado[[id,LAT, LON, 'COLOR']].copy()
+    df_coor = df_datos[[id,LAT, LON, 'COLOR']].copy()
  
 else:
     df_coor['COLOR'] = [[51, 136, 255, 160]] * len(df_coor)
@@ -168,7 +190,7 @@ with col_ficha:
                 break
         if datos_punto is not None:
             id_selec = datos_punto["id"]
-            df_seleccionado = df_full.query("id == @id_selec")
+            df_seleccionado = df_datos.query("id == @id_selec")
             datos = df_seleccionado[INFO_TABLA].iloc[0]
 
             with st.container(border=True):
@@ -185,7 +207,7 @@ with col_ficha:
                         st.markdown(f"{texto_valor}")
                 
                 if dataset_name == "xenocanto":
-                    url_audio = extraer_multimedia(dataset_name,config.get('multimedia'),id_selec)
+                    url_audio = extraer_multimedia(multimedia, id_selec)
                     #st.write(url_audio)
                     if url_audio is not None:
                         st.audio(url_audio, format="audio/mp3")
@@ -193,7 +215,7 @@ with col_ficha:
                         st.info("No se encontro audio para esta observacion")
         
                 if dataset_name == "inaturalist":
-                    url_imagen = extraer_multimedia(dataset_name,config.get('multimedia'),id_selec)
+                    url_imagen = extraer_multimedia(multimedia, id_selec)
                     if url_imagen is not None:
                         #st.write(url_imagen)
                         with st.expander("📷 Ver fotografía del espécimen"):
@@ -206,4 +228,3 @@ with col_ficha:
     else:
         st.info("👆 Haz clic sobre un punto del mapa para desplegar su información.")
 
-st.caption(f"Se han excluido {resultado_invalidos['cantidad_invalidos']} registros del mapa por coordenadas inválidas.")

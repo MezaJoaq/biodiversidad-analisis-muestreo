@@ -213,11 +213,14 @@ def sanitizar_dataset(nombre_dataset, ruta_entrada, ruta_salida, delimitador=Non
             for rid in lista_ids:
                 if rid not in ids_a_eliminar:
                     ids_a_eliminar[rid] = motivo
+    if nombre_dataset != "iadiza":
+        registrar_errores(validaciones.validar_coordenadas(nombre_dataset, ruta_entrada), "Error en Coordenadas")
+        registrar_errores(validaciones.evaluar_cotas_america(nombre_dataset, ruta_entrada), "Error en Incertidumbre")
 
-    registrar_errores(validaciones.validar_coordenadas(nombre_dataset, ruta_entrada), "Error en Coordenadas")
     registrar_errores(validaciones.validar_fechas(nombre_dataset, ruta_entrada), "Error en Fechas")
     registrar_errores(validaciones.verificar_countryCode(nombre_dataset, ruta_entrada), "Error en Código de País")
     registrar_errores(validaciones.verificar_incertidumbre(nombre_dataset, ruta_entrada), "Error en Incertidumbre")
+    
 
     ruta_temporal = ruta_salida + '.temp'
     col_id = config['id']

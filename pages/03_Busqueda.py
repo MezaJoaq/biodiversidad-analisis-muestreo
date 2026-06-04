@@ -133,8 +133,9 @@ with btn1:
     )
 with btn2:
     if st.button("Ver ficha", use_container_width=True):
-        st.session_state["df_datos"] = df[display_cols]
+        st.session_state["df_datos"] = df
         st.session_state["nombre_dataset"] = dataset_name
+        st.session_state["nombre_pagina"] = "busqueda"
         st.switch_page("pages/07_Ficha_de_datos.py")
 
 if st.session_state.get("cambio_dataset"):

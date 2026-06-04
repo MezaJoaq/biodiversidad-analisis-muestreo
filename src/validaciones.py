@@ -17,7 +17,7 @@ def evaluar_error(valor, parametro_neg, parametro_pos):
     """
 
     #Ahora los campos vacios se consideran error, consultar a la hora de sanitizar
-    if valor == '' or valor is None:
+    if valor == '' or valor is None :
         return True
     
     try:
@@ -78,7 +78,6 @@ def validar_coordenadas(dataset, path ,lat = False, lon = False):
 
     with open(path, "r", encoding="utf-8") as file:
         csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
-
         for fila in csv_reader:
             valor_lat = fila[colum_dataset["latitud"]]
             valor_lon = fila[colum_dataset["longitud"]]
@@ -308,6 +307,10 @@ def evaluar_cotas_america(dataset,path,lat = False, lon = False):
     list_ids = []
     exist_error = False
     print("Evaluando cotas de coordenadas (America del sur) del dataset...")
+
+    if path is None:
+        path = get_dataset_filepath(dataset)
+
 
     colum_dataset = get_dataset_config(dataset)
     
