@@ -5,6 +5,13 @@ import random
 import pandas as pd
 from src.ui_state import get_current_dataset
 from src.busquedas import buscar_registros, actualizar_registros
+from src.eliminaciones import (
+    eliminar_por_identificador,
+    eliminar_por_lista,
+    eliminar_por_condicion,
+    cumple_condicion,
+)
+from src.lectura import load_dataframe
 from src.dataset_config import get_dataset_config, get_dataset_filepath, TRADUCTOR_DATASETS
 from src.insercion import create_record_structure, format_record_for_insertion
 from src.log_operaciones import log
@@ -477,3 +484,68 @@ if st.session_state.get("registro_encontrado"):
             except Exception as e:
                 st.error(f"Error técnico al intentar actualizar: {e}")
         # ---------------------
+
+# === EJERCICIO 4.D — Eliminación de registros ===
+st.divider()
+st.subheader("Eliminar registros")
+
+if "elim_preview" not in st.session_state:
+    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+
+_prev_cols = [c for c in [config['id'], 'scientificName', config.get('pais'), config.get('observador')] if c]
+
+tab_elim_id, tab_elim_lista, tab_elim_cond = st.tabs([
+    "🗑️ Por identificador",
+    "📋 Por valor de columna",
+    "🔢 Por condición",
+])
+
+with tab_elim_id:
+    st.markdown(f"Eliminá el registro cuyo **{config['id']}** coincide exactamente con el valor ingresado.")
+    elim_id_val = st.text_input(f"Identificador ({config['id']})", key="elim_id_val")
+
+    if st.button("Vista previa", key="btn_elim_id_prev"):
+        if not elim_id_val.strip():
+            st.session_state["elim_preview"] = {"modo": "id_vacio", "registros": [], "params": {}}
+        else:
+            df_tmp = load_dataframe(dataset_name)
+            mascara = df_tmp[config['id']].astype(str) == elim_id_val.strip()
+            filas = df_tmp[mascara].to_dict(orient="records")
+            st.session_state["elim_preview"] = {
+                "modo": "id",
+                "registros": filas,
+                "params": {"identificador": elim_id_val.strip()},
+            }
+
+    prev = st.session_state["elim_preview"]
+    if prev["modo"] == "id_vacio":
+        st.warning("Ingresá un identificador para continuar.")
+    elif prev["modo"] == "id":
+        if not prev["registros"]:
+            st.info(f"No se encontró ningún registro con {config['id']} = '{prev['params']['identificador']}'.")
+        else:
+            st.warning(f"Se eliminarán **{len(prev['registros'])}** registro/s. Revisalos antes de confirmar:")
+            df_show = pd.DataFrame(prev["registros"])
+            cols_show = [c for c in _prev_cols if c in df_show.columns]
+            st.dataframe(df_show[cols_show], use_container_width=True, hide_index=True)
+            if st.button("⚠️ Confirmar eliminación", key="btn_elim_id_confirm", type="primary"):
+                try:
+                    eliminar_por_identificador(
+                        ruta_entrada=str(out_filepath),
+                        ruta_salida=str(out_filepath),
+                        columnaID="id",
+                        identificador=prev["params"]["identificador"],
+                        dataset=dataset_name,
+                    )
+                    st.success("Registro eliminado correctamente.")
+                    st.cache_data.clear()
+                    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error al eliminar: {e}")
+
+with tab_elim_lista:
+    st.info("Próximamente — modalidad 2")
+
+with tab_elim_cond:
+    st.info("Próximamente — modalidad 3")
