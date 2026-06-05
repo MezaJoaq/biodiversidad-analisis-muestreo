@@ -103,7 +103,7 @@ if info:
     else:
         st.warning("El archivo seleccionado no coincide con ningún dataset configurado.")
 
-# Ej 5.C: 
+# Ej 5.C: Comparativa entre datasets
 
 @st.cache_data
 def obtener_metricas_comparativas(d_name, path, delim, enc):
@@ -191,3 +191,37 @@ if datasets_existentes:
         )
 else:
     st.info("No hay datasets procesados disponibles para comparar.")
+
+# Ej 5.C: Documentación de los datasets
+st.divider()
+st.write("### Documentación de los datasets")
+
+def obtener_documentos_disponibles():
+    doc_dir = Path(__file__).resolve().parent.parent / "documentation"
+    docs = []
+    if doc_dir.exists():
+        for item in doc_dir.iterdir():
+            if item.is_file() and item.suffix == ".md" and not item.name.startswith("."):
+                docs.append(item)
+    return sorted(docs, key=lambda x: x.name)
+
+docs = obtener_documentos_disponibles()
+
+if docs:
+    nombres_docs = [doc.name for doc in docs]
+    doc_seleccionado = st.selectbox(
+        "Seleccioná un archivo de documentación para visualizar:",
+        options=nombres_docs,
+        key="selector_documentacion"
+    )
+    
+    doc_path = next((d for d in docs if d.name == doc_seleccionado), None)
+    if doc_path:
+        try:
+            with open(doc_path, "r", encoding="utf-8") as f:
+                contenido_md = f.read()
+            st.markdown(contenido_md)
+        except Exception as e:
+            st.error(f"Error al leer el archivo de documentación '{doc_seleccionado}': {e}")
+else:
+    st.info("No se encontraron archivos de documentación en formato Markdown en la carpeta `documentation/`.")
