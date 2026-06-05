@@ -27,12 +27,6 @@ INFO_TABLA = config.get("taxonomica") + config.get("fecha")
 INFO_TABLA.append(config.get("pais"))
 PAGINA_ACTUAL = "ficha"
 
-#Vuelve a la pagina de busqueda si se cambia el dataset
-if st.session_state.get("nombre_dataset") != dataset_name:
-    st.session_state.pop("df_datos", None)
-    st.session_state["cambio_dataset"] = True
-    st.switch_page("pages/03_Busqueda.py")  
-
 def extraer_multimedia(nombre,df_multimedia,id_media):
     imagenes = []
 
@@ -70,13 +64,13 @@ def preparar_mapa(dataset_name,path):
         return df_multimedia,cant_errores
 
 @st.cache_resource
-def crear_mapa(_df,criterio_seleccionado,name,mapa_seleccionado):
+def crear_mapa(df,criterio_seleccionado,name,mapa_seleccionado):
     #Cambie a pydeck porque folium es una cagada
-    df_coor = _df[[id,LAT,LON]].copy()
+    df_coor = df[[id,LAT,LON]].copy()
 
     if criterio_seleccionado is not None:
-        paleta = pdk.data_utils.assign_random_colors(_df[criterio_seleccionado])
-        df_coor['COLOR'] = _df[criterio_seleccionado].map(paleta)
+        paleta = pdk.data_utils.assign_random_colors(df[criterio_seleccionado])
+        df_coor['COLOR'] = df[criterio_seleccionado].map(paleta)
     else:
         # Asignación ultra rápida del color por defecto
         df_coor['COLOR'] = pd.Series([[51, 136, 255, 160]] * len(df_coor), index=df_coor.index)
@@ -90,8 +84,8 @@ def crear_mapa(_df,criterio_seleccionado,name,mapa_seleccionado):
                             get_position=f"[{LON},{LAT}]",
                             get_fill_color = "COLOR",
                             get_radius = 5000,
-                            radius_min_pixels=3.5,
-                            radius_max_pixels=8,
+                            radius_min_pixels=4,
+                            radius_max_pixels=9,
                             auto_highlight=True,
                             pickable = True,
                             stroked = True,
@@ -163,6 +157,12 @@ try:
 except Exception:
         st.warning("No hay datos disponibles. Revisa que hayas generado los archivos procesados con `generar_processed.py`.")
         st.stop()
+
+#Vuelve a la pagina de busqueda si se cambia el dataset
+if st.session_state.get("nombre_dataset") != dataset_name or st.session_state.get("limite_al_buscar") != st.session_state.get("max_filas"):
+    st.session_state.pop("df_datos", None)
+    st.session_state["cambio_dataset"] = True
+    st.switch_page("pages/03_Busqueda.py")  
 
 if df_datos is None or df_datos.empty or st.session_state["nombre_dataset"] == "iadiza":
         st.error("⚠️ No se encontraron los datos para generar al grafico")
@@ -255,7 +255,7 @@ with col_mapa:
 
     else:  
                         st.pydeck_chart(
-                            crear_mapa(df_datos,seleccion_criterio,seleccion_mapa,dataset_name), 
+                            crear_mapa(df_datos,seleccion_criterio,dataset_name,seleccion_mapa), 
                             width=1500, 
                             height=750,
                             key=f"mapa_densidad_{dataset_name}"

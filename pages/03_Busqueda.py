@@ -153,6 +153,7 @@ with btn1:
 with btn2:
     if st.button("Ver ficha", use_container_width=True):
         st.session_state["df_datos"] = df
+        st.session_state["limite_al_buscar"] = st.session_state.get("max_filas")
         st.session_state["nombre_dataset"] = dataset_name
         st.session_state["nombre_pagina"] = "busqueda"
         st.switch_page("pages/07_Ficha_de_datos.py")
