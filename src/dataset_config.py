@@ -7,6 +7,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED_DATASETS_DIR = PROJECT_ROOT / "processed_datasets"
 
+MAX_FILAS = 10000
+
 # PENDIENTE DE REVISAR!!!!!!!!!! ALERTA DE ROCCO. SI ESTÁS LEYENDO ESTO CERCA DE LA PRESENTACIÓN ES PORQUE ESTAMOS AL HORNO
 DATASET_PROCESSED_FILES = {
     "iadiza": "iadiza_insertado.txt",
@@ -57,7 +59,7 @@ TRADUCTOR_DATASETS = {
         ],
     },
     'xenocanto': {
-        'delimitador': ',',
+        'delimitador': '\t',
         'latitud': 'latitudeDecimal',
         'longitud': 'longitudeDecimal',
         'fecha': ['eventDate'],
@@ -72,7 +74,7 @@ TRADUCTOR_DATASETS = {
         'taxonomica': [
             'scientificName', 'specificEpithet', 'infraspecificEpithet',
             'taxonRank', 'kingdom', 'higherClassification',
-            'family', 'genus', 'nomenclaturalCode',
+            'class', 'order', 'family', 'genus', 'nomenclaturalCode',
             'vernacularName', 'identificationRemarks',
         ],
     },

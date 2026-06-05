@@ -36,12 +36,18 @@ with col_valor:
 # --- Ejercicio 2.B ---
 st.subheader("Filtros combinados")
 
-col_sci   = "scientificName" if "scientificName" in df_full.columns else None
+col_sci_candidatas = ['scientificName', 'specificEpithet', 'genus', 'family', 'order', 'class']
+col_sci = next((c for c in col_sci_candidatas if c in df_full.columns), None)
+
 col_obs   = config.get("observador")
 col_pais  = config.get("pais")
 col_prov  = config.get("provincia")
+
 col_fecha_raw = config.get("fecha")
-col_fecha = col_fecha_raw[0] if isinstance(col_fecha_raw, list) else col_fecha_raw
+if isinstance(col_fecha_raw, list):
+    col_fecha = next((col for col in col_fecha_raw if col in df_full.columns), None)
+else:
+    col_fecha = col_fecha_raw if col_fecha_raw in df_full.columns else None
 
 
 def _opciones(col):
@@ -67,12 +73,10 @@ with c2:
 
     fecha_disponible = bool(col_fecha and col_fecha in df_full.columns)
     if fecha_disponible:
-        filtrar_fecha = st.checkbox("Filtrar por rango de fechas")
-        fecha_desde = st.date_input("Fecha desde", value=date(2000, 1, 1),
-                                    key="fecha_desde", disabled=not filtrar_fecha)
-        fecha_hasta = st.date_input("Fecha hasta", value=date.today(),
-                                    key="fecha_hasta", disabled=not filtrar_fecha)
-        rango_disp = filtrar_fecha
+        st.caption("Filtro por rango de fechas")
+        fecha_desde = st.date_input("Fecha desde", value=None, key="fecha_desde")
+        fecha_hasta = st.date_input("Fecha hasta", value=None, key="fecha_hasta")
+        rango_disp = (fecha_desde is not None) or (fecha_hasta is not None)
     else:
         st.info("Este dataset no tiene columna de fecha disponible.")
         rango_disp = False
@@ -87,7 +91,7 @@ if sel_prov and col_prov:        filtros_isin[col_prov] = sel_prov
 filtros_substring = {}
 if txt_obs and col_obs:          filtros_substring[col_obs] = txt_obs
 
-if rango_disp and fecha_desde > fecha_hasta:
+if rango_disp and fecha_desde is not None and fecha_hasta is not None and fecha_desde > fecha_hasta:
     st.warning("La fecha 'desde' es posterior a 'hasta'; se ignora el rango de fechas.")
     rango_disp = False
 
@@ -120,6 +124,20 @@ display_cols = [c for c in _CANDIDATE_DISPLAY if c and c in df.columns]
 
 st.markdown(f"**{len(df):,} registros encontrados**")
 
+# --- Ejercicio 2.C — Ordenamiento global ---
+# Ordena TODO el resultado filtrado ANTES de paginar, para que el orden abarque
+# el conjunto completo y no solo las 50 filas visibles de la página actual.
+if display_cols:
+    ord_col_w, ord_dir_w = st.columns([2, 1])
+    with ord_col_w:
+        orden_col = st.selectbox("Ordenar por", options=display_cols, key="orden_col")
+    with ord_dir_w:
+        orden_dir = st.radio("Sentido", ["Asc", "Desc"], horizontal=True, key="orden_dir")
+    df = df.sort_values(by=orden_col, ascending=(orden_dir == "Asc"),
+                        kind="stable", na_position="last")
+else:
+    orden_col = orden_dir = None
+
 # --- Ejercicio 2.D ---
 nombre_archivo = f"{dataset_name}_busqueda_{date.today().strftime('%Y-%m-%d')}.csv"
 
@@ -140,7 +158,7 @@ with btn2:
         st.switch_page("pages/07_Ficha_de_datos.py")
 
 if st.session_state.get("cambio_dataset"):
-    st.toast("Dataset modificado volviendo a la pagina de busqueda", icon="🔄", duration="short")
+    st.toast("Dataset modificado volviendo a la pagina de busqueda", icon="🔄")
     st.session_state["cambio_dataset"] = False
 
 PAGE_SIZE = 50
@@ -157,6 +175,7 @@ filtros_sig = (
     tuple(sel_sci), tuple(sel_pais), tuple(sel_prov),
     texto_buscado, txt_obs, bool(rango_disp),
     str(fecha_desde), str(fecha_hasta), col_seleccionada,
+    orden_col, orden_dir,
 )
 
 # Volver a la primera página cuando cambian los resultados o los filtros
