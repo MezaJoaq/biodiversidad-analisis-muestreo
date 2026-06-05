@@ -21,12 +21,10 @@ config = get_dataset_config(dataset_name)
 id = config.get("id")
 LAT = config.get("latitud")
 LON = config.get("longitud")
-CRITERIO = ["-----",config.get("pais"),config.get("observador"),config.get("provincia"),
+CRITERIO = [config.get("pais"),config.get("observador"),config.get("provincia"),
             "scientificName", "kingdom", "family"]
 INFO_TABLA = config.get("taxonomica") + config.get("fecha")
 INFO_TABLA.append(config.get("pais"))
-INFO_TABLA.append(LAT)
-INFO_TABLA.append(LON)
 PAGINA_ACTUAL = "ficha"
 
 #Vuelve a la pagina de busqueda si se cambia el dataset
@@ -76,7 +74,7 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
     #Cambie a pydeck porque folium es una cagada
     df_coor = _df[[id,LAT,LON]].copy()
 
-    if criterio_seleccionado != "-----":
+    if criterio_seleccionado is not None:
         paleta = pdk.data_utils.assign_random_colors(_df[criterio_seleccionado])
         df_coor['COLOR'] = _df[criterio_seleccionado].map(paleta)
     else:
@@ -84,7 +82,7 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
         df_coor['COLOR'] = pd.Series([[51, 136, 255, 160]] * len(df_coor), index=df_coor.index)
 
    
-    if mapa_seleccionado == "Comun":
+    if mapa_seleccionado == "Ocurrencia":
         puntos = pdk.Layer(
                             "ScatterplotLayer",
                             data=df_coor,
@@ -93,6 +91,7 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
                             get_fill_color = "COLOR",
                             get_radius = 5000,
                             radius_min_pixels=3.5,
+                            radius_max_pixels=8,
                             auto_highlight=True,
                             pickable = True,
                             stroked = True,
@@ -100,7 +99,7 @@ def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
                             line_width_min_pixels=1,
                         )
         inclinacion = 0
-    elif mapa_seleccionado == "Hexagono":
+    elif mapa_seleccionado == "Densidad":
         puntos = pdk.Layer(
             "HexagonLayer",
             data=df_coor,
@@ -178,8 +177,12 @@ if st.session_state["nombre_pagina"] != PAGINA_ACTUAL:
     st.toast(f"Se han excluido {errores} registros del mapa", icon = "⚠️", duration="infinite")
     st.session_state["nombre_pagina"] = PAGINA_ACTUAL
 
-opciones_mapa = ["Comun","Hexagono"]
-seleccion_criterio = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO,df_datos), index=0)
+opciones_mapa = ["Ocurrencia","Densidad"]
+seleccion_criterio = st.pills(
+    "Filtrar por",
+    options=criterio_disp(CRITERIO, df_datos),
+    selection_mode="single"
+)
 seleccion_mapa = st.selectbox("Seleccione el tipo de mapa", opciones_mapa, index=0)
 
 
@@ -188,10 +191,10 @@ col_mapa, col_ficha = st.columns([0.6, 0.4])
 
 cant_act = len(df_datos)
 with col_mapa:
-    if seleccion_mapa == "Comun":
+    if seleccion_mapa == "Ocurrencia":
         evento_punto = st.pydeck_chart(
                             crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
-                            width=1000, 
+                            width=1200, 
                             height=750,
                             on_select = "rerun",
                             selection_mode="single-object"
@@ -208,7 +211,7 @@ with col_mapa:
                         break
                 if datos_punto is not None:
                     id_selec = datos_punto["id"]
-                    st.write(id_selec)
+                    #st.write(id_selec)
                     id_selec_str = str(id_selec)
                     df_indexado = df_datos.set_index(id)
                     df_seleccionado = df_indexado.loc[[id_selec]]
@@ -252,7 +255,7 @@ with col_mapa:
     else:  
                         st.pydeck_chart(
                             crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
-                            width=1000, 
+                            width=1500, 
                             height=750,
                             )
 
