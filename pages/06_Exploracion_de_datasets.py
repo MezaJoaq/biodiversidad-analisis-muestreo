@@ -207,21 +207,41 @@ def obtener_documentos_disponibles():
 
 docs = obtener_documentos_disponibles()
 
+MAP_DOC_TO_PRETTY = {
+    "dataset_iadiza.md": "🦉 Colección Ornitológica (IADIZA)",
+    "dataset_inaturalist.md": "📸 Observaciones de iNaturalist",
+    "dataset_xeno_canto.md": "🎵 Grabaciones de Xeno-canto"
+}
+
 if docs:
-    nombres_docs = [doc.name for doc in docs]
-    doc_seleccionado = st.selectbox(
-        "Seleccioná un archivo de documentación para visualizar:",
-        options=nombres_docs,
-        key="selector_documentacion"
-    )
+    col_sel, col_btn = st.columns([0.7, 0.3])
     
-    doc_path = next((d for d in docs if d.name == doc_seleccionado), None)
+    with col_sel:
+        doc_path = st.selectbox(
+            "Seleccioná un archivo de documentación para visualizar:",
+            options=docs,
+            format_func=lambda x: MAP_DOC_TO_PRETTY.get(x.name, x.name),
+            key="selector_documentacion"
+        )
+    
     if doc_path:
         try:
             with open(doc_path, "r", encoding="utf-8") as f:
                 contenido_md = f.read()
-            st.markdown(contenido_md)
+            
+            with col_btn:
+                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+                st.download_button(
+                    label="Descargar Documentación",
+                    data=contenido_md,
+                    file_name=doc_path.name,
+                    mime="text/markdown",
+                    use_container_width=True
+                )
+            
+            with st.container(border=True):
+                st.markdown(contenido_md)
         except Exception as e:
-            st.error(f"Error al leer el archivo de documentación '{doc_seleccionado}': {e}")
+            st.error(f"Error al leer el archivo de documentación '{doc_path.name}': {e}")
 else:
     st.info("No se encontraron archivos de documentación en formato Markdown en la carpeta `documentation/`.")
