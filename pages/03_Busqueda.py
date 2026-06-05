@@ -48,7 +48,8 @@ def _opciones(col):
     """Devuelve valores únicos no nulos de una columna, o lista vacía si no existe."""
     if not col or col not in df_full.columns:
         return []
-    return sorted(df_full[col].dropna().unique().tolist())
+    # key=str evita TypeError si la columna mezcla str y números (datos reales)
+    return sorted(df_full[col].dropna().unique().tolist(), key=str)
 
 
 c1, c2 = st.columns(2)
@@ -145,14 +146,24 @@ if st.session_state.get("cambio_dataset"):
 PAGE_SIZE = 50
 page_key  = f"busqueda_pagina_{dataset_name}"
 total_key = f"busqueda_total_{dataset_name}"
+sig_key   = f"busqueda_sig_{dataset_name}"
 
 if page_key not in st.session_state:
     st.session_state[page_key] = 0
 
-# Volver a la primera página cuando cambian los resultados del filtro
-if st.session_state.get(total_key) != len(df):
+# Firma de los filtros activos: si cambian, volvemos a la primera página
+# (no alcanza con mirar el conteo: dos filtros distintos pueden dar el mismo total)
+filtros_sig = (
+    tuple(sel_sci), tuple(sel_pais), tuple(sel_prov),
+    texto_buscado, txt_obs, bool(rango_disp),
+    str(fecha_desde), str(fecha_hasta), col_seleccionada,
+)
+
+# Volver a la primera página cuando cambian los resultados o los filtros
+if st.session_state.get(total_key) != len(df) or st.session_state.get(sig_key) != filtros_sig:
     st.session_state[page_key] = 0
     st.session_state[total_key] = len(df)
+    st.session_state[sig_key] = filtros_sig
 
 pagina        = st.session_state[page_key]
 total_paginas = max(1, (len(df) + PAGE_SIZE - 1) // PAGE_SIZE)
@@ -185,7 +196,8 @@ st.download_button(
 )
 
 id_col = config['id']
-ids_pagina = df[id_col].iloc[inicio:fin].astype(str).tolist()
+# dict.fromkeys deduplica conservando el orden (evita opciones repetidas si hay IDs duplicados)
+ids_pagina = list(dict.fromkeys(df[id_col].iloc[inicio:fin].astype(str).tolist()))
 id_seleccionado = st.selectbox("Ver detalle de un registro", options=["—"] + ids_pagina)
 if id_seleccionado != "—":
     fila = df[df[id_col].astype(str) == id_seleccionado].iloc[0]

@@ -11,7 +11,6 @@ from src.eliminaciones import (
     eliminar_por_condicion,
     cumple_condicion,
 )
-from src.lectura import load_dataframe
 from src.dataset_config import get_dataset_config, get_dataset_filepath, TRADUCTOR_DATASETS
 from src.insercion import create_record_structure, format_record_for_insertion
 from src.log_operaciones import log
@@ -370,6 +369,7 @@ if st.button("Buscar registro", key="btn_buscar_id"):
         if resultados:
             st.session_state["registro_encontrado"] = resultados[0]
             st.session_state["busqueda_estado"] = "found"
+            st.session_state["busqueda_multiples"] = len(resultados)
             st.session_state["edit_form_version"] += 1
         else:
             st.session_state["registro_encontrado"] = None
@@ -387,6 +387,11 @@ elif st.session_state["busqueda_estado"] == "not_found":
 if st.session_state.get("registro_encontrado"):
     registro = st.session_state["registro_encontrado"]
     st.success(f"Registro encontrado: {id_col_busqueda} = {registro.get(id_col_busqueda)}")
+    if st.session_state.get("busqueda_multiples", 1) > 1:
+        st.warning(
+            f"Se encontraron {st.session_state['busqueda_multiples']} registros con ese "
+            f"identificador; se edita el primero, pero al guardar se actualizan todos."
+        )
     df_ficha = pd.DataFrame(
         list(registro.items()),
         columns=["Campo", "Valor"],
@@ -489,6 +494,20 @@ if st.session_state.get("registro_encontrado"):
 st.divider()
 st.subheader("Eliminar registros")
 
+PREVIEW_CAP = 200  # tope de filas que se muestran/guardan en la vista previa
+
+
+@st.cache_data
+def cargar_df_textual(nombre):
+    """Carga el dataset como texto puro (igual que csv.DictReader): cada celda es el
+    string exacto del CSV y las vacías quedan "". Garantiza que la vista previa coincida
+    con lo que realmente borran las funciones de eliminación, que leen el CSV crudo
+    (evita el desfasaje '10' vs '10.0' que introduce pandas al castear a float)."""
+    cfg = get_dataset_config(nombre)
+    ruta = get_dataset_filepath(nombre)
+    return pd.read_csv(ruta, sep=cfg['delimitador'], dtype=str, keep_default_na=False)
+
+
 if "elim_preview" not in st.session_state:
     st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
 
@@ -508,13 +527,14 @@ with tab_elim_id:
         if not elim_id_val.strip():
             st.session_state["elim_preview"] = {"modo": "id_vacio", "registros": [], "params": {}}
         else:
-            df_tmp = load_dataframe(dataset_name)
-            mascara = df_tmp[config['id']].astype(str) == elim_id_val.strip()
-            filas = df_tmp[mascara].to_dict(orient="records")
+            df_tmp = cargar_df_textual(dataset_name)
+            mascara = df_tmp[config['id']] == elim_id_val.strip()
+            total_match = int(mascara.sum())
+            filas = df_tmp[mascara].head(PREVIEW_CAP).to_dict(orient="records")
             st.session_state["elim_preview"] = {
                 "modo": "id",
                 "registros": filas,
-                "params": {"identificador": elim_id_val.strip()},
+                "params": {"identificador": elim_id_val.strip(), "total": total_match},
             }
 
     prev = st.session_state["elim_preview"]
@@ -524,23 +544,30 @@ with tab_elim_id:
         if not prev["registros"]:
             st.info(f"No se encontró ningún registro con {config['id']} = '{prev['params']['identificador']}'.")
         else:
-            st.warning(f"Se eliminarán **{len(prev['registros'])}** registro/s. Revisalos antes de confirmar:")
+            total = prev["params"]["total"]
+            st.warning(f"Se eliminarán **{total}** registro/s. Revisalos antes de confirmar:")
             df_show = pd.DataFrame(prev["registros"])
             cols_show = [c for c in _prev_cols if c in df_show.columns]
             st.dataframe(df_show[cols_show], use_container_width=True, hide_index=True)
+            if total > PREVIEW_CAP:
+                st.caption(f"(se muestran los primeros {PREVIEW_CAP})")
+            st.caption("La vista previa corresponde a la última vez que tocaste 'Vista previa'.")
             if st.button("⚠️ Confirmar eliminación", key="btn_elim_id_confirm", type="primary"):
                 try:
-                    eliminar_por_identificador(
+                    borrados = eliminar_por_identificador(
                         ruta_entrada=str(out_filepath),
                         ruta_salida=str(out_filepath),
                         columnaID="id",
                         identificador=prev["params"]["identificador"],
                         dataset=dataset_name,
                     )
-                    st.success("Registro eliminado correctamente.")
-                    st.cache_data.clear()
-                    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
-                    st.rerun()
+                    if borrados:
+                        st.success(f"Se eliminaron {borrados} registro/s correctamente.")
+                        st.cache_data.clear()
+                        st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+                        st.rerun()
+                    else:
+                        st.warning("No se eliminó ningún registro (puede que ya no exista).")
                 except Exception as e:
                     st.error(f"Error al eliminar: {e}")
 
@@ -548,7 +575,7 @@ with tab_elim_lista:
     st.markdown("Eliminá todos los registros cuyo valor en una columna coincida con uno o varios valores ingresados.")
     col_lista_sel = st.selectbox(
         "Columna",
-        options=[c for c in load_dataframe(dataset_name).columns if c],
+        options=[c for c in cargar_df_textual(dataset_name).columns if c],
         key="elim_lista_col",
     )
     elim_lista_vals = st.text_area(
@@ -562,13 +589,14 @@ with tab_elim_lista:
         if not col_lista_sel or not valores:
             st.session_state["elim_preview"] = {"modo": "lista_vacio", "registros": [], "params": {}}
         else:
-            df_tmp = load_dataframe(dataset_name)
-            mascara = df_tmp[col_lista_sel].astype(str).isin(set(valores))
-            filas = df_tmp[mascara].to_dict(orient="records")
+            df_tmp = cargar_df_textual(dataset_name)
+            mascara = df_tmp[col_lista_sel].isin(set(valores))
+            total_match = int(mascara.sum())
+            filas = df_tmp[mascara].head(PREVIEW_CAP).to_dict(orient="records")
             st.session_state["elim_preview"] = {
                 "modo": "lista",
                 "registros": filas,
-                "params": {"columna": col_lista_sel, "valores": valores},
+                "params": {"columna": col_lista_sel, "valores": valores, "total": total_match},
             }
 
     prev = st.session_state["elim_preview"]
@@ -578,29 +606,36 @@ with tab_elim_lista:
         if not prev["registros"]:
             st.info(f"No se encontró ningún registro con los valores indicados en '{prev['params']['columna']}'.")
         else:
-            st.warning(f"Se eliminarán **{len(prev['registros'])}** registro/s. Revisalos antes de confirmar:")
+            total = prev["params"]["total"]
+            st.warning(f"Se eliminarán **{total}** registro/s. Revisalos antes de confirmar:")
             df_show = pd.DataFrame(prev["registros"])
             cols_show = [c for c in _prev_cols if c in df_show.columns]
             st.dataframe(df_show[cols_show], use_container_width=True, hide_index=True)
+            if total > PREVIEW_CAP:
+                st.caption(f"(se muestran los primeros {PREVIEW_CAP})")
+            st.caption("La vista previa corresponde a la última vez que tocaste 'Vista previa'.")
             if st.button("⚠️ Confirmar eliminación", key="btn_elim_lista_confirm", type="primary"):
                 try:
-                    eliminar_por_lista(
+                    borrados = eliminar_por_lista(
                         ruta_entrada=str(out_filepath),
                         ruta_salida=str(out_filepath),
                         columnaID=prev["params"]["columna"],
                         identificador=prev["params"]["valores"],
                         dataset=dataset_name,
                     )
-                    st.success(f"Se eliminaron {len(prev['registros'])} registro/s correctamente.")
-                    st.cache_data.clear()
-                    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
-                    st.rerun()
+                    if borrados:
+                        st.success(f"Se eliminaron {borrados} registro/s correctamente.")
+                        st.cache_data.clear()
+                        st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+                        st.rerun()
+                    else:
+                        st.warning("No se eliminó ningún registro (puede que ya no exista).")
                 except Exception as e:
                     st.error(f"Error al eliminar: {e}")
 
 with tab_elim_cond:
     st.markdown("Eliminá todos los registros que cumplan una condición sobre una columna y un valor.")
-    _cols_dataset = load_dataframe(dataset_name).columns.tolist()
+    _cols_dataset = cargar_df_textual(dataset_name).columns.tolist()
     col_cond_sel = st.selectbox("Columna", options=_cols_dataset, key="elim_cond_col")
     operador_sel = st.selectbox(
         "Operador",
@@ -613,11 +648,12 @@ with tab_elim_cond:
         if not col_cond_sel or not elim_cond_val.strip():
             st.session_state["elim_preview"] = {"modo": "cond_vacio", "registros": [], "params": {}}
         else:
-            df_tmp = load_dataframe(dataset_name)
+            df_tmp = cargar_df_textual(dataset_name)
             mascara = df_tmp[col_cond_sel].apply(
                 lambda v: cumple_condicion(v, operador_sel, elim_cond_val.strip())
             )
-            filas = df_tmp[mascara].to_dict(orient="records")
+            total_match = int(mascara.sum())
+            filas = df_tmp[mascara].head(PREVIEW_CAP).to_dict(orient="records")
             st.session_state["elim_preview"] = {
                 "modo": "cond",
                 "registros": filas,
@@ -625,6 +661,7 @@ with tab_elim_cond:
                     "columna": col_cond_sel,
                     "operador": operador_sel,
                     "valor": elim_cond_val.strip(),
+                    "total": total_match,
                 },
             }
 
@@ -636,16 +673,20 @@ with tab_elim_cond:
         if not prev["registros"]:
             st.info(f"Ningún registro cumple la condición `{p['columna']} {p['operador']} '{p['valor']}'`.")
         else:
+            total = p["total"]
             st.warning(
-                f"Se eliminarán **{len(prev['registros'])}** registro/s donde "
+                f"Se eliminarán **{total}** registro/s donde "
                 f"`{p['columna']} {p['operador']} '{p['valor']}'`. Revisalos antes de confirmar:"
             )
             df_show = pd.DataFrame(prev["registros"])
             cols_show = [c for c in _prev_cols if c in df_show.columns]
             st.dataframe(df_show[cols_show], use_container_width=True, hide_index=True)
+            if total > PREVIEW_CAP:
+                st.caption(f"(se muestran los primeros {PREVIEW_CAP})")
+            st.caption("La vista previa corresponde a la última vez que tocaste 'Vista previa'.")
             if st.button("⚠️ Confirmar eliminación", key="btn_elim_cond_confirm", type="primary"):
                 try:
-                    eliminar_por_condicion(
+                    borrados = eliminar_por_condicion(
                         ruta_entrada=str(out_filepath),
                         ruta_salida=str(out_filepath),
                         columnaID=p["columna"],
@@ -653,9 +694,12 @@ with tab_elim_cond:
                         valor=p["valor"],
                         dataset=dataset_name,
                     )
-                    st.success(f"Se eliminaron {len(prev['registros'])} registro/s correctamente.")
-                    st.cache_data.clear()
-                    st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
-                    st.rerun()
+                    if borrados:
+                        st.success(f"Se eliminaron {borrados} registro/s correctamente.")
+                        st.cache_data.clear()
+                        st.session_state["elim_preview"] = {"modo": None, "registros": [], "params": {}}
+                        st.rerun()
+                    else:
+                        st.warning("No se eliminó ningún registro (puede que ya no exista).")
                 except Exception as e:
                     st.error(f"Error al eliminar: {e}")

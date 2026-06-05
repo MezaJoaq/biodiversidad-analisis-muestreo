@@ -9,13 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.eliminaciones import sanitizar_dataset
-from src.dataset_config import PROCESSED_DATASETS_DIR, DATASET_PROCESSED_FILES
-
-RAW_DATASETS = {
-    "iadiza":      PROJECT_ROOT / "raw_datasets" / "iadiza"      / "occurrence.txt",
-    "inaturalist": PROJECT_ROOT / "raw_datasets" / "inaturalist" / "observations.csv",
-    "xenocanto":   PROJECT_ROOT / "raw_datasets" / "xeno_canto"  / "Occurrence.txt",
-}
+from src.dataset_config import PROCESSED_DATASETS_DIR, DATASET_PROCESSED_FILES, RAW_DATASETS
 
 
 def main():

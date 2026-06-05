@@ -14,6 +14,12 @@ DATASET_PROCESSED_FILES = {
     "xenocanto": "xenocanto_insertado.txt",
 }
 
+RAW_DATASETS = {
+    "iadiza":      PROJECT_ROOT / "raw_datasets" / "iadiza"      / "occurrence.txt",
+    "inaturalist": PROJECT_ROOT / "raw_datasets" / "inaturalist" / "observations.csv",
+    "xenocanto":   PROJECT_ROOT / "raw_datasets" / "xeno_canto"  / "Occurrence.txt",
+}
+
 TRADUCTOR_DATASETS = {
     'iadiza': {
         'delimitador': '\t',

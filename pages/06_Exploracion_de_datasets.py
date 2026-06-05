@@ -4,7 +4,9 @@ from pathlib import Path
 from datetime import datetime
 from src.ui_state import get_current_dataset
 from src.dataset_config import PROCESSED_DATASETS_DIR, DATASET_PROCESSED_FILES
-from src.lectura import load_dataframe
+from src.dataset_config import get_dataset_filepath, get_dataset_config
+from src.lectura import load_dataframe, get_null_percentage
+from src.validaciones import validar_coordenadas, validar_fechas
 
 st.set_page_config(
     page_title="Exploración de datasets",
@@ -100,3 +102,126 @@ if info:
             st.error(f"Error al cargar el dataset '{archivo_seleccionado}': {e}")
     else:
         st.warning("El archivo seleccionado no coincide con ningún dataset configurado.")
+
+# Ej 5.C: Comparativa entre datasets
+
+@st.cache_data
+def obtener_metricas_comparativas(d_name, path, delim, enc):
+    # Cantidad de registros
+    temp_df = load_dataframe(d_name)
+    cant_registros = len(temp_df)
+    
+    # Porcentaje registros con coordenadas válidas
+    res_coor = validar_coordenadas(d_name, str(path))
+    err_coor = res_coor['cantidad_invalidos']
+    porc_coor_val = round(((cant_registros - err_coor) / cant_registros) * 100, 2) if cant_registros > 0 else 0
+    
+    # Porcentaje registros con fecha válida
+    res_fecha = validar_fechas(d_name, str(path))
+    err_fecha = res_fecha['anios_posteriores'] + res_fecha['fechas_invalidas']
+    porc_fecha_val = round(((cant_registros - err_fecha) / cant_registros) * 100, 2) if cant_registros > 0 else 0
+    
+    # Porcentaje de campos completados en promedio
+    dict_nulos = get_null_percentage(str(path), encoding=enc, delimiter=delim)
+    avg_completitud = round(sum(100 - v for v in dict_nulos.values()) / len(dict_nulos), 2)
+    
+    return {
+        "Dataset": d_name.upper(),
+        "Registros": cant_registros,
+        "% Coordenadas Válidas": porc_coor_val,
+        "% Fechas Válidas": porc_fecha_val,
+        "% Completitud Promedio": avg_completitud
+    }
+
+st.divider()
+st.write("### Comparativa de todos los datasets")
+
+datasets_existentes = []
+if info:
+    for item in info:
+        d_name = MAP_FILE_TO_KEY.get(item["Nombre del archivo"])
+        if d_name:
+            datasets_existentes.append(d_name)
+
+if datasets_existentes:
+    data_comparativa = []
+    
+    with st.spinner("Generando tabla comparativa..."):
+        for d_name in datasets_existentes:
+            try:
+                cfg = get_dataset_config(d_name)
+                path = get_dataset_filepath(d_name)
+                delim = cfg['delimitador']
+                enc = cfg.get('encoding', 'utf-8')
+                
+                metricas = obtener_metricas_comparativas(d_name, path, delim, enc)
+                data_comparativa.append(metricas)
+            except Exception as e:
+                st.error(f"Error procesando '{d_name}': {e}")
+
+    if data_comparativa:
+        df_comp_final = pd.DataFrame(data_comparativa)
+        
+        st.dataframe(
+            df_comp_final,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "Dataset": st.column_config.TextColumn("Dataset"),
+                "Registros": st.column_config.NumberColumn("Registros", format="%d"),
+                "% Coordenadas Válidas": st.column_config.ProgressColumn(
+                    "% Coordenadas Válidas",
+                    format="%.2f%%",
+                    min_value=0,
+                    max_value=100
+                ),
+                "% Fechas Válidas": st.column_config.ProgressColumn(
+                    "% Fechas Válidas",
+                    format="%.2f%%",
+                    min_value=0,
+                    max_value=100
+                ),
+                "% Completitud Promedio": st.column_config.ProgressColumn(
+                    "% Completitud Promedio",
+                    format="%.2f%%",
+                    min_value=0,
+                    max_value=100
+                ),
+            }
+        )
+else:
+    st.info("No hay datasets procesados disponibles para comparar.")
+
+# Ej 5.C: Documentación de los datasets
+st.divider()
+st.write("### Documentación de los datasets")
+
+def obtener_documentos_disponibles():
+    doc_dir = Path(__file__).resolve().parent.parent / "documentation"
+    docs = []
+    if doc_dir.exists():
+        for item in doc_dir.iterdir():
+            if item.is_file() and item.suffix == ".md" and not item.name.startswith("."):
+                docs.append(item)
+    return sorted(docs, key=lambda x: x.name)
+
+docs = obtener_documentos_disponibles()
+
+if docs:
+    nombres_docs = [doc.name for doc in docs]
+    doc_seleccionado = st.selectbox(
+        "Seleccioná un archivo de documentación para visualizar:",
+        options=nombres_docs,
+        key="selector_documentacion"
+    )
+    
+    doc_path = next((d for d in docs if d.name == doc_seleccionado), None)
+    if doc_path:
+        try:
+            with open(doc_path, "r", encoding="utf-8") as f:
+                contenido_md = f.read()
+            st.markdown(contenido_md)
+        except Exception as e:
+            st.error(f"Error al leer el archivo de documentación '{doc_seleccionado}': {e}")
+else:
+    st.info("No se encontraron archivos de documentación en formato Markdown en la carpeta `documentation/`.")

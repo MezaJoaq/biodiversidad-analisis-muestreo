@@ -1,3 +1,7 @@
 pycountry
 jupyter
 streamlit
+pandas
+matplotlib
+pydeck
+altair
