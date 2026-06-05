@@ -123,13 +123,36 @@ def criterio_disp(opciones,df):
             opciones_disponibles.append(opc)
     return opciones_disponibles
 
+@st.fragment
+def renderizar_multimedia(url_imagen,id_selec):
+ with st.expander("📷 Ver fotografía del espécimen"):
+        if "punto_act" not in st.session_state or st.session_state["punto_act"] != id_selec:
+            st.session_state["punto_act"] = id_selec
+            st.session_state["pos_imagen"] = 0
+
+        if st.session_state["pos_imagen"] >= len(url_imagen):
+            st.session_state["pos_imagen"] = 0
+
+        st.caption(f"Imagen {st.session_state['pos_imagen'] + 1} de {len(url_imagen)}")
+        st.image(url_imagen[st.session_state["pos_imagen"] ],width=300)
+
+        if len(url_imagen) > 1:
+            col_izq, col_der, vacio = st.columns([1, 1, 3]) # Columnas para juntar los botones
+            with col_izq:
+                if st.session_state["pos_imagen"] > 0:
+                    if st.button("←", key="btn_atras"):
+                        st.session_state["pos_imagen"] -= 1  
+                        st.rerun()   
+            with col_der:
+                if st.session_state["pos_imagen"] < len(url_imagen) - 1:
+                    if st.button("→", key="btn_adelante"):
+                        st.session_state["pos_imagen"] += 1
+                        st.rerun() 
 
 if st.button("⬅️ Cambiar filtros del mapa"):
         st.switch_page("pages/03_Busqueda.py")
 
 st.title("🌎 Visualizacion geografica")
-
-
 
 #Me aseguro que solo se ejecute la primera vez que se entra a la pagina
 if st.session_state["nombre_pagina"] != PAGINA_ACTUAL:
@@ -177,6 +200,8 @@ with col_mapa:
                         break
                 if datos_punto is not None:
                     id_selec = datos_punto["id"]
+                    st.write(id_selec)
+                    id_selec_str = str(id_selec)
                     df_indexado = df_datos.set_index(id)
                     df_seleccionado = df_indexado.loc[[id_selec]]
                     datos = df_seleccionado[INFO_TABLA].iloc[0]
@@ -206,21 +231,8 @@ with col_mapa:
                             url_imagen = extraer_multimedia(dataset_name,multimedia, id_selec)
                             if url_imagen is not None:
                                 #st.write(url_imagen)
-                                with st.expander("📷 Ver fotografía del espécimen"):
-                                    if "pos_imagen" not in st.session_state:
-                                         st.session_state["pos_imagen"] = 0
-                                    if st.session_state["pos_imagen"] >= len(url_imagen):
-                                         st.session_state["pos_imagen"] = 0
-                                    if len(url_imagen) > 1:
-                                        if len(url_imagen) > 1:
-                                            col_izq, col_der, vacio = st.columns([1, 1, 3]) # Columnas para juntar los botones
-                                            with col_izq:
-                                                if st.button("←", key="btn_atras") and st.session_state["pos_imagen"] > 0:
-                                                    st.session_state["pos_imagen"] -= 1     
-                                            with col_der:
-                                                if st.button("→", key="btn_adelante") and st.session_state["pos_imagen"] < len(url_imagen) - 1:
-                                                    st.session_state["pos_imagen"] += 1
-                                    st.image(url_imagen[st.session_state["pos_imagen"] ],width=300)
+                                 renderizar_multimedia(url_imagen,id_selec)
+                                    
                             else:
                                 st.info("No se encontro imagen para esta observacion")
                 else:
