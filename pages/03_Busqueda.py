@@ -120,6 +120,20 @@ display_cols = [c for c in _CANDIDATE_DISPLAY if c and c in df.columns]
 
 st.markdown(f"**{len(df):,} registros encontrados**")
 
+# --- Ejercicio 2.C — Ordenamiento global ---
+# Ordena TODO el resultado filtrado ANTES de paginar, para que el orden abarque
+# el conjunto completo y no solo las 50 filas visibles de la página actual.
+if display_cols:
+    ord_col_w, ord_dir_w = st.columns([2, 1])
+    with ord_col_w:
+        orden_col = st.selectbox("Ordenar por", options=display_cols, key="orden_col")
+    with ord_dir_w:
+        orden_dir = st.radio("Sentido", ["Asc", "Desc"], horizontal=True, key="orden_dir")
+    df = df.sort_values(by=orden_col, ascending=(orden_dir == "Asc"),
+                        kind="stable", na_position="last")
+else:
+    orden_col = orden_dir = None
+
 # --- Ejercicio 2.D ---
 nombre_archivo = f"{dataset_name}_busqueda_{date.today().strftime('%Y-%m-%d')}.csv"
 
@@ -157,6 +171,7 @@ filtros_sig = (
     tuple(sel_sci), tuple(sel_pais), tuple(sel_prov),
     texto_buscado, txt_obs, bool(rango_disp),
     str(fecha_desde), str(fecha_hasta), col_seleccionada,
+    orden_col, orden_dir,
 )
 
 # Volver a la primera página cuando cambian los resultados o los filtros
