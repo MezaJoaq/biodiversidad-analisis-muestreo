@@ -1,8 +1,7 @@
-from pathlib import Path
 from datetime import datetime
 import csv
 import pycountry
-from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config, RAW_DATASETS
+from src.dataset_config import get_dataset_config, RAW_DATASETS
 from src.lectura import count_records
 
 LATITUD_NORTE = 13
@@ -27,14 +26,20 @@ def evaluar_error(valor, parametro_neg, parametro_pos):
         return True
 
 # Evaluar errores taxonomicos
-def errores_taxonomicos(dataset,path):
+def errores_taxonomicos(dataset, path):
+    """
+    Cuenta los registros que tienen algún campo taxonómico obligatorio vacío.
+
+    Returns:
+        int: Cantidad de registros con datos taxonómicos incompletos.
+    """
     cant_errores = 0
     print("Buscando errores en los datos taxonomicos...")
  
     colum_dataset = get_dataset_config(dataset)
     
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
         for fila in csv_reader:
             for campo in colum_dataset["taxonomica"]:
                 if campo not in fila:
@@ -46,7 +51,7 @@ def errores_taxonomicos(dataset,path):
     return cant_errores
 
 # 3.A
-def validar_coordenadas(dataset, path = None,lat = False, lon = False):
+def validar_coordenadas(dataset, path=None, lat=False, lon=False):
     """
     Ejercicio 3.A
     Detecta registros con coordenadas geográficas inválidas.
@@ -103,7 +108,13 @@ def validar_coordenadas(dataset, path = None,lat = False, lon = False):
     return result
 
 #3.B
-def constatar_coordenadas(dataset,path):
+def constatar_coordenadas(dataset, path):
+    """
+    Detecta inconsistencias de coordenadas: una de lat/lon vacía y la otra no.
+
+    Returns:
+        dict: cantidad_inconsistencias, lista_ids y existe_error.
+    """
     exist_error = False
     cant_inconsistentes = 0
     list_ids = []
@@ -112,7 +123,7 @@ def constatar_coordenadas(dataset,path):
     colum_dataset = get_dataset_config(dataset)
 
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
         for fila in csv_reader:
             lat = fila[colum_dataset["latitud"]]
             lon = fila[colum_dataset["longitud"]]
@@ -128,7 +139,13 @@ def constatar_coordenadas(dataset,path):
     return result
 
 #3.C
-def validar_fechas(dataset,path):
+def validar_fechas(dataset, path):
+    """
+    Valida los campos de fecha: detecta formatos no ISO 8601 y años > 2026.
+
+    Returns:
+        dict: anios_posteriores, fechas_invalidas y existe_error.
+    """
     anio_post = 0
     fecha_inv = 0
     exist_error = False
@@ -137,7 +154,7 @@ def validar_fechas(dataset,path):
     colum_dataset = get_dataset_config(dataset)
 
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
 
         for fila in csv_reader:
             for columna_fecha in colum_dataset["fecha"]:
@@ -164,7 +181,13 @@ def validar_fechas(dataset,path):
     return result
 
 #3.D
-def verificar_duplicados(dataset,path):
+def verificar_duplicados(dataset, path):
+    """
+    Detecta registros con identificador (ID) repetido.
+
+    Returns:
+        dict: cantidad_duplicados, id_duplicados y existe_error.
+    """
     duplicados = []
     cant_dupli = 0
     exist_error = False
@@ -175,7 +198,7 @@ def verificar_duplicados(dataset,path):
     colum_dataset = get_dataset_config(dataset)
 
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
 
         for fila in csv_reader:
             if fila[colum_dataset["id"]] in set_id:
@@ -192,7 +215,13 @@ def verificar_duplicados(dataset,path):
     return result
 
 #3.E
-def verificar_countryCode(dataset,path):
+def verificar_countryCode(dataset, path):
+    """
+    Valida el campo de país contra pycountry (alpha_2 o nombre, según dataset).
+
+    Returns:
+        dict: lista_ids de registros con país inválido y existe_error.
+    """
     exist_error = False
     list_ids = []
     print("Evaluando errores en el campo 'countryCode' del dataset...")
@@ -200,7 +229,7 @@ def verificar_countryCode(dataset,path):
     colum_dataset = get_dataset_config(dataset)
 
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
 
         for fila in csv_reader:
             valor = fila[colum_dataset["pais"]]
@@ -221,7 +250,14 @@ def verificar_countryCode(dataset,path):
     return result
 
 #3.F
-def verificar_incertidumbre(dataset,path):
+def verificar_incertidumbre(dataset, path):
+    """
+    Valida que coordinateUncertaintyInMeters sea numérico y esté entre 0 y 100.
+    Si el dataset no declara esa columna, no reporta error.
+
+    Returns:
+        dict: dato_invalido, no_dato, lista_ids y existe_error.
+    """
     fuera_rango = 0
     no_dato = 0
     exist_error = False
@@ -239,7 +275,7 @@ def verificar_incertidumbre(dataset,path):
         }
 
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
 
         for fila in csv_reader:
             valor = fila[colum_dataset["coordenada_rango"]]
@@ -264,16 +300,19 @@ def verificar_incertidumbre(dataset,path):
     return result
 
 #3.G
-def resumen_calidad(dataset,path):
-
+def resumen_calidad(dataset, path):
+    """
+    Agrega todas las validaciones de calidad del dataset, imprime un resumen por
+    consola y retorna un diccionario con los conteos de cada tipo de error.
+    """
     colum_dataset = get_dataset_config(dataset)
 
     cant_regist = count_records(path, delimiter=colum_dataset['delimitador'])
-    result_coor = validar_coordenadas(dataset,path)
-    result_consist = constatar_coordenadas(dataset,path)
-    result_fechas = validar_fechas(dataset,path)
-    result_dupli = verificar_duplicados(dataset,path)
-    result_taxo = errores_taxonomicos(dataset,path)
+    result_coor = validar_coordenadas(dataset, path)
+    result_consist = constatar_coordenadas(dataset, path)
+    result_fechas = validar_fechas(dataset, path)
+    result_dupli = verificar_duplicados(dataset, path)
+    result_taxo = errores_taxonomicos(dataset, path)
     total_fechas = result_fechas['anios_posteriores'] + result_fechas['fechas_invalidas']
     resumen = {
             'registro' : cant_regist,
@@ -301,7 +340,13 @@ def resumen_calidad(dataset,path):
     return resumen
 
 #3.H
-def evaluar_cotas_america(dataset,path = None,lat = False, lon = False):
+def evaluar_cotas_america(dataset, path=None, lat=False, lon=False):
+    """
+    Verifica que las coordenadas caigan dentro de las cotas de América del Sur.
+
+    Returns:
+        dict: conteos de latitudes/longitudes inválidas, lista_ids y existe_error.
+    """
     lat_inv = 0
     lon_inv = 0
     list_ids = []
@@ -315,7 +360,7 @@ def evaluar_cotas_america(dataset,path = None,lat = False, lon = False):
     colum_dataset = get_dataset_config(dataset)
     
     with open(path, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file,delimiter = colum_dataset['delimitador'])
+        csv_reader = csv.DictReader(file, delimiter=colum_dataset['delimitador'])
 
         for fila in csv_reader:
             valor_lat = fila[colum_dataset["latitud"]]
@@ -354,80 +399,54 @@ def evaluar_cotas_america(dataset,path = None,lat = False, lon = False):
 
 #3.I 
 def validar_longitud(dataset, path):
-    result_cotas = evaluar_cotas_america(dataset,path,lon=True)
-    result_coor = validar_coordenadas(dataset,path,lon=True)
+    """
+    Combina la validación de cotas y de coordenadas para la longitud.
+
+    Returns:
+        dict: resultado_cotas y resultado_coordenadas.
+    """
+    result_cotas = evaluar_cotas_america(dataset, path, lon=True)
+    result_coor = validar_coordenadas(dataset, path, lon=True)
     resultado_lon = {
         'resultado_cotas' : result_cotas,
         'resultado_coordenadas' : result_coor
     }
     return resultado_lon
 
-def validar_latitud(dataset,path):
-    result_cotas = evaluar_cotas_america(dataset,path,lat=True)
-    result_coor = validar_coordenadas(dataset,path,lat=True)
+def validar_latitud(dataset, path):
+    """
+    Combina la validación de cotas y de coordenadas para la latitud.
+
+    Returns:
+        dict: resultado_cotas y resultado_coordenadas.
+    """
+    result_cotas = evaluar_cotas_america(dataset, path, lat=True)
+    result_coor = validar_coordenadas(dataset, path, lat=True)
     resultado_lat = {
         'resultado_cotas' : result_cotas,
         'resultado_coordenadas' : result_coor
     }
     return resultado_lat
 
-#Bloque para probar las funciones de validacion
+# Bloque para probar manualmente las funciones de validación.
 if __name__ == "__main__":
-    def datos(dato):
-        dato = input('Ingrese que dataset quiere verificar (iadiza - inaturalist - xenocanto):')
-        return dato
+    dataset = input(
+        "Ingrese qué dataset quiere verificar (iadiza - inaturalist - xenocanto): "
+    ).strip()
 
-    lista = []
-    dato = ''
-    cant = 0
-    #Creo una variable con la ruta de archivo dinamica
-    DIC_BASE = Path(__file__).resolve().parent.parent
+    if dataset not in RAW_DATASETS:
+        print(f"Dataset '{dataset}' no reconocido.")
+    else:
+        file_route = RAW_DATASETS[dataset]
 
-    file_route = DIC_BASE / 'raw_datasets' / 'inaturalist' / 'observations.csv'
-    dato = datos(dato)
-    """
-    resultado = validar_coordenadas(dato,file_route)
-    print(f"La cantidad de registro invalidos son {resultado["cantidad_invalidos"]}")
-    for i in resultado["lista_invalidos"]:
-        print(f"Los registros invalidos son {i}")
+        resultado_latitud = validar_latitud(dataset, file_route)
+        if resultado_latitud['resultado_cotas']['existe_error']:
+            print("Se detectaron errores de cotas en latitud.")
+        if resultado_latitud['resultado_coordenadas']['existe_error']:
+            print("Se detectaron errores de coordenadas en latitud.")
 
-    resultado = constatar_coordenadas(dato,file_route)
-    print(f"La cantidad de inconsistencias son: {resultado["cantidad_inconsistencias"]}")
-    for i in resultado["lista_ids"]:
-        print(f"Los ids incosistentes son:{i}")
-
-    resultado = validar_fechas(dato,file_route)
-    print(f"La cantidad de fechas posteriores a 2026 son:{resultado["anios_posteriores"]}")
-
-    resultado = verificar_duplicados(dato,file_route)
-    for i in resultado["id_duplicados"]:
-        print(f"Los IDS duplicados son :{i}")
-    print(f"La cantidad de datos duplicados son :{resultado["cantidad_duplicados"]}")
-
-    resultado = verificar_countryCode(dato,file_route)
-    for i in resultado["lista_ids"]:
-        print(f"Los IDS invalidos son:{i}")
-
-    resultado = verificar_incertidumbre(dato,file_route)
-    for i in resultado["lista_ids"]:
-        print(f"Los IDS invalidos son:{i}")
-
-    dict_resumen = resumen_calidad(dato,file_route)
-
-    resultado = evaluar_cotas_america(dato,file_route)
-    print(f"Cotas seteadas para la latitud -- NORTE:{LATITUD_NORTE} | SUR:{LATITUD_SUR}")
-    print(f"Cantidad de datos invalidos:{resultado["latidudes_invalidas"]}")
-    print("")
-    print(f"Cotas seteadas para la longitud -- ESTE:{LONGITUD_ESTE} | OESTE:{LONGITUD_OESTE}")
-    print(f"Cantidad de datos invalidos:{resultado["longitudes_invalidas"]}")
-    """
-    resultado_latitud = validar_latitud(dato,file_route)
-    if resultado_latitud['resultado_cotas']['existe_error']:
-        print("Funciono latitud cotas")
-    if resultado_latitud['resultado_coordenadas']['existe_error']:
-        print("Funciono latitud coordenadas")
-    resultado_longitud = validar_longitud(dato,file_route)
-    if resultado_longitud['resultado_cotas']['existe_error']:
-        print("Funcionoo longitud cotas")
-    if resultado_longitud['resultado_coordenadas']['existe_error']:
-        print("Funcionoo longitud coordenadas")
+        resultado_longitud = validar_longitud(dataset, file_route)
+        if resultado_longitud['resultado_cotas']['existe_error']:
+            print("Se detectaron errores de cotas en longitud.")
+        if resultado_longitud['resultado_coordenadas']['existe_error']:
+            print("Se detectaron errores de coordenadas en longitud.")

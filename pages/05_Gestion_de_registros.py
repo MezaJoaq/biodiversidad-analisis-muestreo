@@ -40,7 +40,6 @@ st.divider()
 
 st.caption(f"Operaciones sobre el archivo procesado actual: `{out_filepath.name}`")
 
-# Acá hubo una gran mano de la IA
 FIELD_INFO = {
     # Ubicación
     'decimalLatitude': {'label': 'Latitud decimal', 'help': 'Rango para América del Sur: [-56.5, 13]'},
@@ -250,7 +249,6 @@ with st.form(key="insert_record_form"):
                 st.info("No hay campos configurados para esta sección en este dataset.")
             else:
                 # Esta línea parte la lista de campos en grupos de 2, para que se muestren en dos columnas
-                # Acá me dio una mano Antigravity, me costó la lógica
                 col_chunks = [cols_in_cat[i:i + 2] for i in range(0, len(cols_in_cat), 2)]
                 for row_cols in col_chunks:
                     grid_cols = st.columns(2)

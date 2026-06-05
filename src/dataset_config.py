@@ -9,7 +9,6 @@ PROCESSED_DATASETS_DIR = PROJECT_ROOT / "processed_datasets"
 
 MAX_FILAS = 10000
 
-# PENDIENTE DE REVISAR!!!!!!!!!! ALERTA DE ROCCO. SI ESTÁS LEYENDO ESTO CERCA DE LA PRESENTACIÓN ES PORQUE ESTAMOS AL HORNO
 DATASET_PROCESSED_FILES = {
     "iadiza": "iadiza_insertado.txt",
     "inaturalist": "inaturalist_insertado.csv",

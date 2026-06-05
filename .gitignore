@@ -4,5 +4,6 @@ processed_datasets/
 *.txt
 *.zip
 __pycache__/
+.ipynb_checkpoints/
 logs/*.log
 .venv/

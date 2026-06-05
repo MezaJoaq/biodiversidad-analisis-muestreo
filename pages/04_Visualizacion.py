@@ -1,11 +1,10 @@
 import streamlit as st
 import pandas as pd
 from src.ui_state import get_current_dataset
-from src.lectura import load_dataframe, get_null_percentage
+from src.lectura import load_dataframe, get_null_percentage, count_records
 from src.dataset_config import get_dataset_config, get_dataset_filepath, DATASET_PROCESSED_FILES
 from src.validaciones import validar_coordenadas, validar_fechas
 import altair as alt
-import os
 
 st.set_page_config(
     page_title="Visualización",
@@ -23,9 +22,9 @@ def get_cached_dataframe(name):
 
 @st.cache_data
 def get_cached_metrics(d_name, path, delim, enc):
-    # Cantidad de registros
-    temp_df = load_dataframe(d_name)
-    cant_registros = len(temp_df)
+    # Cantidad de registros sobre el archivo completo (no el DF capado por MAX_FILAS),
+    # para que el % sea consistente con los errores que validar_* cuentan sobre todo el archivo.
+    cant_registros = count_records(str(path), encoding=enc, delimiter=delim)
     
     # Porcentaje registros con coordenadas válidas
     res_coor = validar_coordenadas(d_name, str(path))
@@ -271,7 +270,7 @@ for d_name in DATASET_PROCESSED_FILES.keys():
         path = get_dataset_filepath(d_name)
         if path.exists():
             datasets_existentes.append(d_name)
-    except:
+    except Exception:
         continue
 
 if len(datasets_existentes) > 1:

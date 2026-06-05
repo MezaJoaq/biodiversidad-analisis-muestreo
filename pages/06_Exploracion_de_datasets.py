@@ -5,7 +5,7 @@ from datetime import datetime
 from src.ui_state import get_current_dataset
 from src.dataset_config import PROCESSED_DATASETS_DIR, DATASET_PROCESSED_FILES
 from src.dataset_config import get_dataset_filepath, get_dataset_config
-from src.lectura import load_dataframe, get_null_percentage
+from src.lectura import load_dataframe, get_null_percentage, count_records
 from src.validaciones import validar_coordenadas, validar_fechas
 
 st.set_page_config(
@@ -107,9 +107,9 @@ if info:
 
 @st.cache_data
 def obtener_metricas_comparativas(d_name, path, delim, enc):
-    # Cantidad de registros
-    temp_df = load_dataframe(d_name)
-    cant_registros = len(temp_df)
+    # Cantidad de registros sobre el archivo completo (no el DF capado por MAX_FILAS),
+    # para que el % sea consistente con los errores que validar_* cuentan sobre todo el archivo.
+    cant_registros = count_records(str(path), encoding=enc, delimiter=delim)
     
     # Porcentaje registros con coordenadas válidas
     res_coor = validar_coordenadas(d_name, str(path))
