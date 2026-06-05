@@ -57,6 +57,9 @@ def eliminar_por_identificador(ruta_entrada, ruta_salida, columnaID, identificad
             os.remove(ruta_temporal)
         raise   
     
+    return eliminados
+
+
 def eliminar_por_lista(ruta_entrada, ruta_salida, columnaID, identificador, delimiter = ',', dataset=None): # identificador en este caso es una lista
     """
     Esta funcion elimina registros del data_set a partir de la lista recibida.
@@ -106,6 +109,9 @@ def eliminar_por_lista(ruta_entrada, ruta_salida, columnaID, identificador, deli
             os.remove(ruta_temporal)
         raise   
     
+    return eliminados
+
+
 def cumple_condicion(valor_fila, condicion, valor_buscado):
     """
     Evalua la condicion matematica entre el valor de la fila y el buscado
@@ -185,7 +191,10 @@ def eliminar_por_condicion(ruta_entrada, ruta_salida, columnaID, condicion, valo
             log(dataset, "DELETE", 0, status="ERROR")
         if os.path.exists(ruta_temporal):
             os.remove(ruta_temporal)
-        raise    
+        raise
+
+    return eliminados
+
 
 def sanitizar_dataset(nombre_dataset, ruta_entrada, ruta_salida, delimitador=None):
     """
