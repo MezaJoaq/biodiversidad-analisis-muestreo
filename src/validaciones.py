@@ -2,8 +2,7 @@ from pathlib import Path
 from datetime import datetime
 import csv
 import pycountry
-from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config
-from generar_processed import RAW_DATASETS
+from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config, RAW_DATASETS
 from src.lectura import count_records
 
 LATITUD_NORTE = 13
