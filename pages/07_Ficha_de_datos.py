@@ -70,7 +70,7 @@ def preparar_mapa(dataset_name,path):
         return df_multimedia,cant_errores
 
 @st.cache_resource
-def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
+def crear_mapa(_df,criterio_seleccionado,name,mapa_seleccionado):
     #Cambie a pydeck porque folium es una cagada
     df_coor = _df[[id,LAT,LON]].copy()
 
@@ -189,15 +189,16 @@ seleccion_mapa = st.selectbox("Seleccione el tipo de mapa", opciones_mapa, index
 
 col_mapa, col_ficha = st.columns([0.6, 0.4])
 
-cant_act = len(df_datos)
+
 with col_mapa:
     if seleccion_mapa == "Ocurrencia":
         evento_punto = st.pydeck_chart(
-                            crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
+                            crear_mapa(df_datos,seleccion_criterio,dataset_name,seleccion_mapa), 
                             width=1200, 
                             height=750,
                             on_select = "rerun",
-                            selection_mode="single-object"
+                            selection_mode="single-object",
+                            key=f"mapa_ocurrencia_{dataset_name}"
                             )
         with col_ficha:
             if evento_punto is not None and "selection" in evento_punto:
@@ -241,10 +242,9 @@ with col_mapa:
                 
                         if dataset_name == "inaturalist":
                             url_imagen = extraer_multimedia(dataset_name,multimedia, id_selec)
-                            if url_imagen is not None:
-                                #st.write(url_imagen)
-                                 renderizar_multimedia(url_imagen,id_selec)
-                                    
+                            if url_imagen is not None and len(url_imagen) != 0:
+                                 #st.write(url_imagen)
+                                 renderizar_multimedia(url_imagen,id_selec)        
                             else:
                                 st.info("No se encontro imagen para esta observacion")
                 else:
@@ -255,8 +255,9 @@ with col_mapa:
 
     else:  
                         st.pydeck_chart(
-                            crear_mapa(df_datos,seleccion_criterio,cant_act,seleccion_mapa), 
+                            crear_mapa(df_datos,seleccion_criterio,seleccion_mapa,dataset_name), 
                             width=1500, 
                             height=750,
+                            key=f"mapa_densidad_{dataset_name}"
                             )
 
