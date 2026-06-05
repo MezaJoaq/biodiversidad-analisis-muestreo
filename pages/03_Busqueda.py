@@ -36,12 +36,18 @@ with col_valor:
 # --- Ejercicio 2.B ---
 st.subheader("Filtros combinados")
 
-col_sci   = "scientificName" if "scientificName" in df_full.columns else None
+col_sci_candidatas = ['scientificName', 'specificEpithet', 'genus', 'family', 'order', 'class']
+col_sci = next((c for c in col_sci_candidatas if c in df_full.columns), None)
+
 col_obs   = config.get("observador")
 col_pais  = config.get("pais")
 col_prov  = config.get("provincia")
+
 col_fecha_raw = config.get("fecha")
-col_fecha = col_fecha_raw[0] if isinstance(col_fecha_raw, list) else col_fecha_raw
+if isinstance(col_fecha_raw, list):
+    col_fecha = next((col for col in col_fecha_raw if col in df_full.columns), None)
+else:
+    col_fecha = col_fecha_raw if col_fecha_raw in df_full.columns else None
 
 
 def _opciones(col):
