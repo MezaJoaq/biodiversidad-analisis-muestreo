@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 from src.ui_state import get_current_dataset
 from src.lectura import load_dataframe, get_null_percentage, count_records
-from src.dataset_config import get_dataset_config, get_dataset_filepath, DATASET_PROCESSED_FILES
+from src.dataset_config import get_dataset_config, get_dataset_filepath, DATASET_PROCESSED_FILES, MAX_FILAS
 from src.validaciones import validar_coordenadas, validar_fechas
 import altair as alt
 
@@ -17,8 +17,8 @@ st.set_page_config(
 # ---------------------------------------------------------
 
 @st.cache_data
-def get_cached_dataframe(name):
-    return load_dataframe(name)
+def get_cached_dataframe(name, max_filas):
+    return load_dataframe(name, max_filas=max_filas)
 
 @st.cache_data
 def get_cached_metrics(d_name, path, delim, enc):
@@ -58,7 +58,7 @@ st.divider()
 # 2. Cargar el DataFrame y su configuración específica
 try:
     with st.spinner("Cargando datos..."):
-        df = get_cached_dataframe(dataset_name)
+        df = get_cached_dataframe(dataset_name, st.session_state.get("max_filas", MAX_FILAS))
         config = get_dataset_config(dataset_name)
 except Exception as e:
     st.error(f"Error al cargar el dataset: {e}")

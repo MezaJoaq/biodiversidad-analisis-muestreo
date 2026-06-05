@@ -3,7 +3,7 @@ from datetime import date
 from src.ui_state import get_current_dataset
 from src.lectura import load_dataframe
 from src.busquedas import buscar_en_dataframe
-from src.dataset_config import get_dataset_config
+from src.dataset_config import get_dataset_config, MAX_FILAS
 
 st.set_page_config(
     page_title="Búsqueda",
@@ -14,7 +14,7 @@ st.set_page_config(
 dataset_name = get_current_dataset(page_key="busqueda")
 
 try:
-    df_full = load_dataframe(dataset_name)
+    df_full = load_dataframe(dataset_name, max_filas=st.session_state.get("max_filas", MAX_FILAS))
 except Exception:
     st.warning("No hay datos disponibles. Revisa que hayas generado los archivos procesados con `generar_processed.py`.")
     st.stop()
