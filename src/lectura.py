@@ -2,17 +2,18 @@ import csv
 from pathlib import Path
 import pandas as pd
 import streamlit as st
-from src.dataset_config import get_dataset_filepath, get_dataset_config
+from src.dataset_config import get_dataset_filepath, get_dataset_config, MAX_FILAS
 
 
 @st.cache_data
-def load_dataframe(dataset_name, filepath=None, encoding='utf-8'):
+def load_dataframe(dataset_name, filepath=None, encoding='utf-8', max_filas=MAX_FILAS):
     """
     Ejercicio 1.A (Parte II)
     Carga un dataset completo en memoria como DataFrame de pandas.
 
     Si no se pasa filepath, usa el archivo de processed_datasets/ de la etapa 1.
     Respeta delimitador y encoding del traductor.
+    max_filas controla cuántas filas se cargan (None = todas).
     """
 
     config = get_dataset_config(dataset_name)
@@ -23,7 +24,7 @@ def load_dataframe(dataset_name, filepath=None, encoding='utf-8'):
     delimiter = config['delimitador']
     dataset_encoding = config.get('encoding', encoding)
 
-    return pd.read_csv(filepath, sep=delimiter, encoding=dataset_encoding)
+    return pd.read_csv(filepath, sep=delimiter, encoding=dataset_encoding, nrows=max_filas, low_memory=False)
 
 
 def print_first_rows(filepath, n=10, encoding='utf-8', delimiter='\t'):
