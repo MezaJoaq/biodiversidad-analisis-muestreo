@@ -205,7 +205,7 @@ def validate_record_detailed(record, dataset):
 
 essential_columns = []
 for key, val in config.items():
-    if key in ['delimitador', 'id']:
+    if key in ['delimitador', 'id', 'id_url', 'multimedia', 'tipo_pais']:
         continue
     if isinstance(val, list):
         essential_columns.extend(val)

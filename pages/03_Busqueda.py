@@ -73,12 +73,10 @@ with c2:
 
     fecha_disponible = bool(col_fecha and col_fecha in df_full.columns)
     if fecha_disponible:
-        filtrar_fecha = st.checkbox("Filtrar por rango de fechas")
-        fecha_desde = st.date_input("Fecha desde", value=date(2000, 1, 1),
-                                    key="fecha_desde", disabled=not filtrar_fecha)
-        fecha_hasta = st.date_input("Fecha hasta", value=date.today(),
-                                    key="fecha_hasta", disabled=not filtrar_fecha)
-        rango_disp = filtrar_fecha
+        st.caption("Filtro por rango de fechas")
+        fecha_desde = st.date_input("Fecha desde", value=None, key="fecha_desde")
+        fecha_hasta = st.date_input("Fecha hasta", value=None, key="fecha_hasta")
+        rango_disp = (fecha_desde is not None) or (fecha_hasta is not None)
     else:
         st.info("Este dataset no tiene columna de fecha disponible.")
         rango_disp = False
@@ -93,7 +91,7 @@ if sel_prov and col_prov:        filtros_isin[col_prov] = sel_prov
 filtros_substring = {}
 if txt_obs and col_obs:          filtros_substring[col_obs] = txt_obs
 
-if rango_disp and fecha_desde > fecha_hasta:
+if rango_disp and fecha_desde is not None and fecha_hasta is not None and fecha_desde > fecha_hasta:
     st.warning("La fecha 'desde' es posterior a 'hasta'; se ignora el rango de fechas.")
     rango_disp = False
 
