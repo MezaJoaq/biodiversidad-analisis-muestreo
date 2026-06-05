@@ -132,7 +132,7 @@ st.title("🌎 Visualizacion geografica")
 
 
 #Me aseguro que solo se ejecute la primera vez que se entra a la pagina
-if st.session_state["nombre_pagina"] != PAGINA_ACTUAL:
+if st.session_state.get("nombre_pagina") != PAGINA_ACTUAL:
     #st.toast(f"Se han excluido {(len())resultado_invalidos['cantidad_invalidos']} registros del mapa", icon = "⚠️", duration="infinite")
     st.session_state["nombre_pagina"] = PAGINA_ACTUAL
 try:
@@ -179,7 +179,8 @@ with col_mapa:
                     id_selec = datos_punto["id"]
                     df_indexado = df_datos.set_index(id)
                     df_seleccionado = df_indexado.loc[[id_selec]]
-                    datos = df_seleccionado[INFO_TABLA].iloc[0]
+                    cols_presentes = [c for c in INFO_TABLA if c in df_seleccionado.columns]
+                    datos = df_seleccionado[cols_presentes].iloc[0]
 
                     with st.container(border=True):
                         st.subheader("🌿 Informacion taxonomica de la especie")

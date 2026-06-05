@@ -139,7 +139,7 @@ with btn2:
         st.switch_page("pages/07_Ficha_de_datos.py")
 
 if st.session_state.get("cambio_dataset"):
-    st.toast("Dataset modificado volviendo a la pagina de busqueda", icon="🔄", duration="short")
+    st.toast("Dataset modificado volviendo a la pagina de busqueda", icon="🔄")
     st.session_state["cambio_dataset"] = False
 
 PAGE_SIZE = 50
