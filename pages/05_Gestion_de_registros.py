@@ -369,6 +369,7 @@ if st.button("Buscar registro", key="btn_buscar_id"):
         if resultados:
             st.session_state["registro_encontrado"] = resultados[0]
             st.session_state["busqueda_estado"] = "found"
+            st.session_state["busqueda_multiples"] = len(resultados)
             st.session_state["edit_form_version"] += 1
         else:
             st.session_state["registro_encontrado"] = None
@@ -386,6 +387,11 @@ elif st.session_state["busqueda_estado"] == "not_found":
 if st.session_state.get("registro_encontrado"):
     registro = st.session_state["registro_encontrado"]
     st.success(f"Registro encontrado: {id_col_busqueda} = {registro.get(id_col_busqueda)}")
+    if st.session_state.get("busqueda_multiples", 1) > 1:
+        st.warning(
+            f"Se encontraron {st.session_state['busqueda_multiples']} registros con ese "
+            f"identificador; se edita el primero, pero al guardar se actualizan todos."
+        )
     df_ficha = pd.DataFrame(
         list(registro.items()),
         columns=["Campo", "Valor"],
