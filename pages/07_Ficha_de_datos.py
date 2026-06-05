@@ -7,7 +7,7 @@ import pydeck as pdk
 from src.ui_state import get_current_dataset
 from src.dataset_config import get_dataset_config
 from src.lectura import load_dataframe
-from src.validaciones import evaluar_cotas_america
+from src.validaciones import validar_coordenadas,evaluar_cotas_america
 
 
 st.set_page_config(
@@ -62,9 +62,14 @@ def extraer_multimedia(nombre,df_multimedia,id_media):
 
 @st.cache_data
 def preparar_mapa(dataset_name,path):
+    cant_errores = 0
+    if dataset_name != "iadiza":
+        # Pendiente a revisar!!!!!!!!!!!!!!!
+        cant_errores += validar_coordenadas(dataset_name).get("cantidad_invalidos")
+        cant_errores += len(evaluar_cotas_america(dataset_name).get("lista_ids"))
     if path:
         df_multimedia = load_dataframe(dataset_name,path)
-        return df_multimedia
+        return df_multimedia,cant_errores
 
 @st.cache_resource
 def crear_mapa(_df,criterio_seleccionado,cant,mapa_seleccionado):
@@ -154,27 +159,30 @@ if st.button("⬅️ Cambiar filtros del mapa"):
 
 st.title("🌎 Visualizacion geografica")
 
-#Me aseguro que solo se ejecute la primera vez que se entra a la pagina
-if st.session_state["nombre_pagina"] != PAGINA_ACTUAL:
-    #st.toast(f"Se han excluido {(len())resultado_invalidos['cantidad_invalidos']} registros del mapa", icon = "⚠️", duration="infinite")
-    st.session_state["nombre_pagina"] = PAGINA_ACTUAL
 try:
     df_datos = st.session_state.get("df_datos")
 except Exception:
         st.warning("No hay datos disponibles. Revisa que hayas generado los archivos procesados con `generar_processed.py`.")
         st.stop()
 
-if df_datos is None or df_datos.empty:
+if df_datos is None or df_datos.empty or st.session_state["nombre_dataset"] == "iadiza":
         st.error("⚠️ No se encontraron los datos para generar al grafico")
         if st.button("Volver a busqueda"):
             st.switch_page("pages/03_Busqueda.py")
         st.stop()
 
+multimedia,errores = preparar_mapa(dataset_name,config.get('multimedia'))
+
+#Me aseguro que solo se ejecute la primera vez que se entra a la pagina
+if st.session_state["nombre_pagina"] != PAGINA_ACTUAL:
+    st.toast(f"Se han excluido {errores} registros del mapa", icon = "⚠️", duration="infinite")
+    st.session_state["nombre_pagina"] = PAGINA_ACTUAL
+
 opciones_mapa = ["Comun","Hexagono"]
 seleccion_criterio = st.selectbox("Seleccionar criterio",criterio_disp(CRITERIO,df_datos), index=0)
 seleccion_mapa = st.selectbox("Seleccione el tipo de mapa", opciones_mapa, index=0)
 
-multimedia = preparar_mapa(dataset_name,config.get('multimedia'))
+
 
 col_mapa, col_ficha = st.columns([0.6, 0.4])
 

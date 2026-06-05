@@ -2,7 +2,8 @@ from pathlib import Path
 from datetime import datetime
 import csv
 import pycountry
-from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config,get_dataset_filepath
+from src.dataset_config import TRADUCTOR_DATASETS, get_dataset_config
+from generar_processed import RAW_DATASETS
 from src.lectura import count_records
 
 LATITUD_NORTE = 13
@@ -46,7 +47,7 @@ def errores_taxonomicos(dataset,path):
     return cant_errores
 
 # 3.A
-def validar_coordenadas(dataset, path ,lat = False, lon = False):
+def validar_coordenadas(dataset, path = None,lat = False, lon = False):
     """
     Ejercicio 3.A
     Detecta registros con coordenadas geográficas inválidas.
@@ -67,7 +68,7 @@ def validar_coordenadas(dataset, path ,lat = False, lon = False):
         ValueError: Si el delimitador no es un string de un carácter
     """
     if path is None:
-        path = get_dataset_filepath(dataset)
+        path = RAW_DATASETS[dataset]
 
     colum_dataset = get_dataset_config(dataset)
     
@@ -301,7 +302,7 @@ def resumen_calidad(dataset,path):
     return resumen
 
 #3.H
-def evaluar_cotas_america(dataset,path,lat = False, lon = False):
+def evaluar_cotas_america(dataset,path = None,lat = False, lon = False):
     lat_inv = 0
     lon_inv = 0
     list_ids = []
@@ -309,7 +310,7 @@ def evaluar_cotas_america(dataset,path,lat = False, lon = False):
     print("Evaluando cotas de coordenadas (America del sur) del dataset...")
 
     if path is None:
-        path = get_dataset_filepath(dataset)
+        path = RAW_DATASETS[dataset]
 
 
     colum_dataset = get_dataset_config(dataset)
