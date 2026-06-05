@@ -25,7 +25,7 @@ st.markdown(
             a[href$="Ficha_de_datos"]{
                 display : none;
             }
-        <style>
+        </style>
     """,
     unsafe_allow_html=True
 )
