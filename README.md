@@ -51,26 +51,58 @@ _Las bibliotecas requeridas actualmente son:_
 - **`pycountry`**: Para validaciones robustas de los códigos de países (ISO 3166-1 alpha-2).
 - **`jupyter`**: Para la ejecución interactiva de los Notebooks (`.ipynb`).
 - **`streamlit`**: Para ejecutar la aplicación web y visualización de datos.
+- **`pandas`**: Para el manejo y análisis de datos tabulares.
+- **`matplotlib`**: Para la generación de gráficos estadísticos.
+- **`pydeck`**: Para la visualización de mapas interactivos.
+- **`altair`**: Para gráficos declarativos en la interfaz Streamlit.
 
 ---
 
 ## **Estructura del Proyecto**
 
-- `src/`: Contiene el código fuente y lógica principal del sistema.
-  - `lectura.py`, `validaciones.py`, `insercion.py`, `busquedas.py`, `eliminaciones.py`, `log_operaciones.py`.
-- `notebooks/`: Jupyter Notebooks utilizados como interfaz de usuario para interactuar paso a paso con los módulos.
-- `raw_datasets/`: Archivos originales en formato crudo (.txt, .csv) de los datasets biológicos.
-  - **Recomendamos encarecidamente llamar los datasets de la forma: `iadiza`, `inaturalist`, y `xeno-canto` por compatibilidad**
-- `processed_datasets/`: Directorio destino donde se guardan los archivos resultantes tras realizar operaciones de inserción o depuración.
+```
+code/
+├── app.py                    # Punto de entrada de la aplicación Streamlit
+├── generar_processed.py      # Script de sanitización de datasets crudos
+├── requirements.txt          # Dependencias del proyecto
+├── icon.png                  # Logo de la aplicación
+│
+├── src/                      # Código fuente y lógica principal
+│   ├── dataset_config.py     # Configuración centralizada de datasets y constantes
+│   ├── lectura.py            # Funciones de lectura y estadísticas de archivos CSV
+│   ├── validaciones.py       # Validaciones de coordenadas, fechas, países y taxonomía
+│   ├── insercion.py          # Creación, validación y escritura de nuevos registros
+│   ├── busquedas.py          # Búsqueda y actualización de registros
+│   ├── eliminaciones.py      # Eliminación y sanitización de registros
+│   ├── log_operaciones.py    # Registro de operaciones en logs/operations.log
+│   └── ui_state.py           # Estado compartido del sidebar (dataset activo, límite de filas)
+│
+├── pages/                    # Páginas de la aplicación Streamlit
+│   ├── 01_Inicio.py          # Página de bienvenida y descripción del proyecto
+│   ├── 02_Estado_del_sistema.py  # Historial de operaciones y métricas de logs
+│   ├── 03_Busqueda.py        # Búsqueda y filtrado de registros
+│   ├── 04_Visualizacion.py   # Gráficos y análisis visual de datos
+│   ├── 05_Gestion_de_registros.py  # Inserción, edición y eliminación de registros
+│   ├── 06_Exploracion_de_datasets.py  # Vista general comparativa de datasets
+│   └── 07_Ficha_de_datos.py  # Mapa interactivo con fichas por punto
+│
+├── notebooks/                # Jupyter Notebooks de la Parte 1
+├── raw_datasets/             # Archivos originales en formato crudo
+│   ├── iadiza/               # Dataset IADIZA (occurrence.txt)
+│   ├── inaturalist/          # Dataset iNaturalist (observations.csv, media.csv)
+│   └── xeno_canto/           # Dataset Xeno-canto (Occurrence.txt, Multimedia.txt)
+├── processed_datasets/       # Archivos sanitizados generados por generar_processed.py
+├── logs/                     # Archivo de log de operaciones (operations.log)
+└── documentation/            # Documentación de cada dataset
+```
 
 ---
 
 ## **Instrucciones de Ejecución**
 
-Las operaciones principales están organizadas de forma visual y secuencial en Jupyter Notebooks para facilitar el control de los datos.
-Se recomienda ejecutar los notebooks en el orden de los ejercicios, oséase:
+### **Parte 1 — Notebooks**
 
-`Lectura → validación → inserción → actualización → eliminación → logging.`
+Las operaciones de la primera etapa están organizadas en Jupyter Notebooks dentro de `notebooks/`.
 
 1. Abrí tu terminal en la carpeta principal del proyecto (`code/`).
 2. Iniciá el servidor de Jupyter ejecutando:
@@ -78,25 +110,21 @@ Se recomienda ejecutar los notebooks en el orden de los ejercicios, oséase:
    jupyter notebook
    ```
 3. En tu navegador, navegá hasta la carpeta `notebooks/`.
-4. Abrí el notebook que corresponda a la tarea que deseás realizar.
-5. Ejecutá las celdas secuencialmente de arriba hacia abajo presionando `Shift + Enter`.
-6. Si alguna de las celdas solicita entrada por teclado, la consola interactiva de la celda aparecerá debajo de ella esperando tus datos.
+4. Abrí el notebook que corresponda y ejecutá las celdas secuencialmente con `Shift + Enter`.
 
----
+### **Parte 2 — Aplicación Streamlit**
 
-## **Generación de Datasets Procesados**
+#### 1. Generar los datasets procesados
 
-Antes de iniciar la aplicación Streamlit es necesario generar los archivos limpios en `processed_datasets/`. Este paso aplica las validaciones de la Parte 1 sobre los datasets crudos y produce los archivos que usa la app.
+Antes de iniciar la aplicación es necesario generar los archivos limpios en `processed_datasets/`. Este paso aplica las validaciones de la Parte 1 sobre los datasets crudos.
 
-> **Nota:** `raw_datasets/` debe tener los datasets descargados antes de ejecutar este paso. El proceso puede tardar varios minutos dependiendo del tamaño del dataset (iNaturalist es el más pesado).
-
-Para generarlos, ejecutá desde la raíz del proyecto:
+> **Nota:** `raw_datasets/` debe tener los datasets descargados antes de ejecutar este paso. El proceso puede tardar varios minutos dependiendo del tamaño del dataset (iNaturalist es el más pesado, con más de 1.2 millones de registros).
 
 ```bash
 python generar_processed.py
 ```
 
-El script procesará los tres datasets en orden y mostrará un resumen de registros analizados, eliminados y conservados por cada uno. Una vez finalizado, los siguientes archivos estarán disponibles:
+El script procesará los tres datasets en orden y mostrará un resumen de registros analizados, eliminados y conservados por cada uno. Los archivos resultantes son:
 
 - `processed_datasets/iadiza_insertado.txt`
 - `processed_datasets/inaturalist_insertado.csv`
@@ -104,27 +132,48 @@ El script procesará los tres datasets en orden y mostrará un resumen de regist
 
 Si un dataset crudo no se encuentra en `raw_datasets/`, el script lo informa y continúa con los demás.
 
----
+#### 2. Iniciar la aplicación
 
-## **Interfaz Streamlit**
-
-La aplicación web se inicia desde `01_Inicio.py` y está construida con **Streamlit**. Este archivo presenta la página de bienvenida de Darwinite y habilita la navegación por las páginas adicionales a través del menú lateral.
-
-Para ejecutar la interfaz desde la carpeta raíz `code/`, ejecutá:
+Desde la carpeta raíz del proyecto, ejecutá:
 
 ```bash
-streamlit run 01_Inicio.py
+streamlit run app.py
 ```
 
-Después de iniciar la app, Streamlit abrirá una ventana del navegador donde podrás navegar por los distintos módulos de la plataforma.
+Streamlit va a abrir una ventana del navegador donde podés navegar por los distintos módulos de la plataforma.
 
-Páginas disponibles:
-- `01_Inicio.py`: página principal de bienvenida y descripción del proyecto.
-- `pages/02_Estado del sistema.py`: historial de operaciones y métricas de logs.
-- `pages/03_Búsqueda (WIP).py`: módulo de búsqueda en desarrollo.
-- `pages/04_Visualización (WIP).py`: módulo de visualización en desarrollo.
+---
 
-> Nota: los archivos `pages/03_Búsqueda (WIP).py` y `pages/04_Visualización (WIP).py` están en progreso, mientras que `pages/02_Estado del sistema.py` ya muestra información del log.
+## **Páginas de la Aplicación**
+
+| Página | Descripción |
+|--------|-------------|
+| **Inicio** | Página de bienvenida, descripción del proyecto y del estándar Darwin Core. |
+| **Estado del sistema** | Historial de operaciones (INSERT, UPDATE, DELETE) con filtros por dataset, tipo y rango de fechas. |
+| **Búsqueda** | Búsqueda por texto libre, filtros combinados (especie, país, provincia, observador, rango de fechas), paginación y exportación a CSV. |
+| **Visualización** | Gráficos estadísticos sobre los datos de biodiversidad. |
+| **Gestión de registros** | Inserción de nuevos registros (con validación completa), búsqueda y edición por ID, y eliminación por identificador, lista de valores o condición. |
+| **Exploración de datasets** | Vista general y comparativa de todos los datasets disponibles. |
+
+### **Sidebar**
+
+El sidebar (menú lateral) está presente en todas las páginas e incluye:
+
+- **Selector de dataset**: Permite alternar entre iadiza, inaturalist y xenocanto. La elección se persiste entre páginas.
+- **Máx. filas a cargar**: Control numérico para limitar la cantidad de registros cargados en memoria (útil para iNaturalist que tiene 650k+ filas tras la sanitización). Valor por defecto: 10.000. Poner 0 para cargar todo.
+- **Cantidad de filas**: Muestra cuántas filas tiene el dataset actualmente cargado.
+- **Fecha de selección**: Muestra la fecha y hora en que se seleccionó el dataset activo.
+
+---
+
+## **Configuración**
+
+El archivo `src/dataset_config.py` centraliza toda la configuración:
+
+- **`MAX_FILAS`**: Cantidad máxima de filas a cargar por dataset (default: `10000`). Cambiar a `None` para cargar todo el dataset.
+- **`TRADUCTOR_DATASETS`**: Diccionario con la configuración de cada dataset (delimitador, nombres de columnas, rutas de multimedia, etc.).
+- **`RAW_DATASETS`**: Rutas a los archivos crudos originales.
+- **`DATASET_PROCESSED_FILES`**: Nombres de los archivos procesados de salida.
 
 ---
 
